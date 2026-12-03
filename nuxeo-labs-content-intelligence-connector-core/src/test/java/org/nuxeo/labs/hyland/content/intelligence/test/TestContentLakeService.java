@@ -21,7 +21,6 @@ package org.nuxeo.labs.hyland.content.intelligence.test;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.junit.Assume;
@@ -78,9 +77,8 @@ public class TestContentLakeService {
         Assume.assumeTrue("No configuration parameters set => ignoring the test",
                 ConfigCheckerFeature.hasContentLakeClientInfo());
 
-        String sourceId = System.getenv(ConfigCheckerFeature.ENV_CIC_CONTENTLAKE_UNIT_TEST_REPO_SOURCE);
-        Assume.assumeTrue("No sourceId repo set in env. variables => ignoring the test",
-                StringUtils.isNotBlank(sourceId));
+        String sourceId = ConfigCheckerFeature.getFixtureOrSkip(
+                ConfigCheckerFeature.ENV_CIC_CONTENTLAKE_UNIT_TEST_REPO_SOURCE);
 
         String DOC_ID = "3121a5b9-4c0a-400a-b9ab-b49dd5a8c95d";
         ServiceCallResult result = clService.getDocument(null, DOC_ID, sourceId);
@@ -112,9 +110,8 @@ public class TestContentLakeService {
         Assume.assumeTrue("No configuration parameters set => ignoring the test",
                 ConfigCheckerFeature.hasContentLakeClientInfo());
 
-        String sourceId = System.getenv(ConfigCheckerFeature.ENV_CIC_CONTENTLAKE_UNIT_TEST_REPO_SOURCE);
-        Assume.assumeTrue("No sourceId repo set in env. variables => ignoring the test",
-                StringUtils.isNotBlank(sourceId));
+        String sourceId = ConfigCheckerFeature.getFixtureOrSkip(
+                ConfigCheckerFeature.ENV_CIC_CONTENTLAKE_UNIT_TEST_REPO_SOURCE);
 
         String DOC_ID = "whatever";
         ServiceCallResult result = clService.getDocument(null, DOC_ID, "abc");

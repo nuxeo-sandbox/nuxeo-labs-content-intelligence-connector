@@ -25,6 +25,7 @@ import java.util.Properties;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.junit.Assume;
 import org.nuxeo.labs.hyland.content.intelligence.service.CICServiceConstants;
 import org.nuxeo.labs.hyland.content.intelligence.service.agents.HylandAgentsServiceImpl;
 import org.nuxeo.labs.hyland.content.intelligence.service.contentlake.ContentLakeServiceImpl;
@@ -190,6 +191,23 @@ public class ConfigCheckerFeature implements RunnerFeature {
 
     public static boolean hasContentLakeClientInfo() {
         return hasContentLakeClientInfo;
+    }
+
+    /**
+     * Returns the value of a test fixture environment variable (agent id, repository source, ...), or skips the
+     * current test when it is not set. Call it after the {@code has*ClientInfo()} check of the test.
+     * <p>
+     * The fixtures are not part of the credentials gates: tests used to read them raw, so with the credentials set
+     * but a fixture missing, some of them failed against CIC with a null id, and others silently returned and were
+     * reported as passed.
+     *
+     * @since 2025.24
+     */
+    public static String getFixtureOrSkip(String envVar) {
+        String value = System.getenv(envVar);
+        Assume.assumeTrue("Missing the " + envVar + " env. variable => ignoring the test",
+                StringUtils.isNotBlank(value));
+        return value;
     }
 
     @Override

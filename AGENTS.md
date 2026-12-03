@@ -67,11 +67,11 @@ Javadoc (which lists `CIC_AGENTS_CLIENT_ID` and a `CIC_CONTENTLAKE_SOURCE_ID` th
   time instead of skipping. The Ingest branch logs a copy/pasted "Content Lake" message: read the var names.
 - 4 of the 5 `TestHylandAgentOperations` tests gate on `hasDiscoveryClientInfo()`, so they also need
   `CIC_DISCOVERY_ENVIRONMENT`.
-- Test fixtures are read by the tests themselves (`System.getenv`): `CIC_DISCOVERY_UNIT_TEST_AGENT_ID`,
-  `CIC_AGENT_FOR_UNIT_TEST`, `CIC_AGENT_KD_RAG_UNIT_TEST_AGENT_ID`, `CIC_INGEST_UNIT_TEST_REPO_SOURCE`,
-  `CIC_CONTENTLAKE_UNIT_TEST_REPO_SOURCE` (`CIC_DISCOVERY_UNIT_TEST_REPO_SOURCE` is declared but unused). With the
-  credentials set but a fixture missing, `TestHylandAgentsService.shouldLookupTheTestAgentLatestVersion` and
-  `TestHylandKDService.shouldAskQuestionAndGetAnswerWithHelper` FAIL instead of skipping.
+- Test fixtures (`CIC_DISCOVERY_UNIT_TEST_AGENT_ID`, `CIC_AGENT_FOR_UNIT_TEST`, `CIC_AGENT_KD_RAG_UNIT_TEST_AGENT_ID`,
+  `CIC_INGEST_UNIT_TEST_REPO_SOURCE`, `CIC_CONTENTLAKE_UNIT_TEST_REPO_SOURCE`) are not part of the gates: always read
+  them with `ConfigCheckerFeature.getFixtureOrSkip(...)` after the `has*ClientInfo()` check, never a raw
+  `System.getenv` (it failed with a null id, or silently returned and passed). `CIC_DISCOVERY_UNIT_TEST_REPO_SOURCE`
+  is declared but unused.
 - Surefire runs all classes in one JVM and an already-set system property counts as present, so a full `mvn test`
   with the vars exported runs every live family: slow, and it consumes CIC quota.
 - **Green does not mean CIC was exercised.** Fully offline classes: `TestAutomationRegistration`,

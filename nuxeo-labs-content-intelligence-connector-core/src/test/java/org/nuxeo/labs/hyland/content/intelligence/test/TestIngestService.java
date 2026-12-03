@@ -21,7 +21,6 @@ package org.nuxeo.labs.hyland.content.intelligence.test;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.json.JSONObject;
@@ -79,9 +78,8 @@ public class TestIngestService {
         Assume.assumeTrue("No configuration parameters set => ignoring the test",
                 ConfigCheckerFeature.hasIngestClientInfo());
 
-        String sourceId = System.getenv(ConfigCheckerFeature.ENV_CIC_INGEST_UNIT_TEST_REPO_SOURCE);
-        Assume.assumeTrue("No sourceId repo set in env. variables => ignoring the test",
-                StringUtils.isNotBlank(sourceId));
+        String sourceId = ConfigCheckerFeature.getFixtureOrSkip(
+                ConfigCheckerFeature.ENV_CIC_INGEST_UNIT_TEST_REPO_SOURCE);
 
         String DOC_ID = "whatever";
         String DIGEST = "whatever";
@@ -100,9 +98,8 @@ public class TestIngestService {
         Assume.assumeTrue("No configuration parameters set => ignoring the test",
                 ConfigCheckerFeature.hasIngestClientInfo());
 
-        String sourceId = System.getenv(ConfigCheckerFeature.ENV_CIC_INGEST_UNIT_TEST_REPO_SOURCE);
-        Assume.assumeTrue("No sourceId repo set in env. variables => ignoring the test",
-                StringUtils.isNotBlank(sourceId));
+        String sourceId = ConfigCheckerFeature.getFixtureOrSkip(
+                ConfigCheckerFeature.ENV_CIC_INGEST_UNIT_TEST_REPO_SOURCE);
 
         // Valid doc ID and digest
         String DOC_ID = "3121a5b9-4c0a-400a-b9ab-b49dd5a8c95d";

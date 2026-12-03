@@ -81,7 +81,7 @@ public class TestHylandAgentsService {
         Assume.assumeTrue("No configuration parameters set => ignoring the test",
                 ConfigCheckerFeature.hasAgentsClientInfo());
 
-        String agentId = System.getenv(ConfigCheckerFeature.ENV_CIC_AGENT_FOR_UNIT_TEST);
+        String agentId = ConfigCheckerFeature.getFixtureOrSkip(ConfigCheckerFeature.ENV_CIC_AGENT_FOR_UNIT_TEST);
         ServiceCallResult result = hylandAgentsService.lookupAgent(null, agentId, null, null);
 
         assertTrue(result.callResponseOK());
@@ -129,7 +129,7 @@ public class TestHylandAgentsService {
         Assume.assumeTrue("No configuration parameters set => ignoring the test",
                 ConfigCheckerFeature.hasAgentsClientInfo());
 
-        String agentId = System.getenv(ConfigCheckerFeature.ENV_CIC_AGENT_FOR_UNIT_TEST);
+        String agentId = ConfigCheckerFeature.getFixtureOrSkip(ConfigCheckerFeature.ENV_CIC_AGENT_FOR_UNIT_TEST);
 
         String jsonPayloadStr = """
                 {

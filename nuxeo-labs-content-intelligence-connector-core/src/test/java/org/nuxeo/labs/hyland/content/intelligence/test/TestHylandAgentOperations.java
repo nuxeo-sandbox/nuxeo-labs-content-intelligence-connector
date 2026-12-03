@@ -26,7 +26,6 @@ import static org.junit.Assert.assertTrue;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.json.JSONArray;
@@ -98,8 +97,7 @@ public class TestHylandAgentOperations {
         Assume.assumeTrue("No configuration parameters set => ignoring the test",
                 ConfigCheckerFeature.hasDiscoveryClientInfo());
 
-        String agentId = System.getenv(ConfigCheckerFeature.ENV_CIC_AGENT_FOR_UNIT_TEST);
-        Assume.assumeTrue("No agentId set in env. variables => ignoring the test", StringUtils.isNotBlank(agentId));
+        String agentId = ConfigCheckerFeature.getFixtureOrSkip(ConfigCheckerFeature.ENV_CIC_AGENT_FOR_UNIT_TEST);
 
         OperationContext ctx = new OperationContext(session);
 
@@ -143,12 +141,8 @@ public class TestHylandAgentOperations {
         Assume.assumeTrue("No configuration parameters set => ignoring the test",
                 ConfigCheckerFeature.hasDiscoveryClientInfo());
 
-        String agentId = System.getenv(ConfigCheckerFeature.ENV_CIC_AGENT_KD_RAG_UNIT_TEST_AGENT_ID);
-        if(StringUtils.isBlank(agentId)) {
-            log.info("Missing the {} env. variable => ignoring the test.",
-                    ConfigCheckerFeature.ENV_CIC_AGENT_KD_RAG_UNIT_TEST_AGENT_ID);
-            return;
-        }
+        String agentId = ConfigCheckerFeature.getFixtureOrSkip(
+                ConfigCheckerFeature.ENV_CIC_AGENT_KD_RAG_UNIT_TEST_AGENT_ID);
 
         OperationContext ctx = new OperationContext(session);
 
@@ -188,12 +182,8 @@ public class TestHylandAgentOperations {
         Assume.assumeTrue("No configuration parameters set => ignoring the test",
                 ConfigCheckerFeature.hasDiscoveryClientInfo());
 
-        String agentId = System.getenv(ConfigCheckerFeature.ENV_CIC_AGENT_KD_RAG_UNIT_TEST_AGENT_ID);
-        if(StringUtils.isBlank(agentId)) {
-            log.info("Missing the {} env. variable => ignoring the test.",
-                    ConfigCheckerFeature.ENV_CIC_AGENT_KD_RAG_UNIT_TEST_AGENT_ID);
-            return;
-        }
+        String agentId = ConfigCheckerFeature.getFixtureOrSkip(
+                ConfigCheckerFeature.ENV_CIC_AGENT_KD_RAG_UNIT_TEST_AGENT_ID);
 
         OperationContext ctx = new OperationContext(session);
 
@@ -234,12 +224,8 @@ public class TestHylandAgentOperations {
         Assume.assumeTrue("No configuration parameters set => ignoring the test",
                 ConfigCheckerFeature.hasDiscoveryClientInfo());
 
-        String agentId = System.getenv(ConfigCheckerFeature.ENV_CIC_AGENT_KD_RAG_UNIT_TEST_AGENT_ID);
-        if(StringUtils.isBlank(agentId)) {
-            log.info("Missing the {} env. variable => ignoring the test.",
-                    ConfigCheckerFeature.ENV_CIC_AGENT_KD_RAG_UNIT_TEST_AGENT_ID);
-            return;
-        }
+        String agentId = ConfigCheckerFeature.getFixtureOrSkip(
+                ConfigCheckerFeature.ENV_CIC_AGENT_KD_RAG_UNIT_TEST_AGENT_ID);
 
         OperationContext ctx = new OperationContext(session);
 

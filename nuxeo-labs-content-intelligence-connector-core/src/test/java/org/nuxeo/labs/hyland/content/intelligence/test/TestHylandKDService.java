@@ -100,7 +100,8 @@ public class TestHylandKDService {
         Assume.assumeTrue("No configuration parameters set => ignoring the test",
                 ConfigCheckerFeature.hasDiscoveryClientInfo());
 
-        String agentId = System.getenv(ConfigCheckerFeature.ENV_CIC_DISCOVERY_UNIT_TEST_AGENT_ID);
+        String agentId = ConfigCheckerFeature.getFixtureOrSkip(
+                ConfigCheckerFeature.ENV_CIC_DISCOVERY_UNIT_TEST_AGENT_ID);
         ServiceCallResult result = hylandKDService.askQuestionAndGetAnswer(null, agentId,
                 "How many documents do we have in this repository?", null, null, null);
         assertNotNull(result);
@@ -130,8 +131,8 @@ public class TestHylandKDService {
                 ConfigCheckerFeature.hasDiscoveryClientInfo());
 
         // 1. Get an agent (we use any agent here)
-        String agentId = System.getenv(ConfigCheckerFeature.ENV_CIC_DISCOVERY_UNIT_TEST_AGENT_ID);
-        Assume.assumeTrue(StringUtils.isNotBlank(agentId));
+        String agentId = ConfigCheckerFeature.getFixtureOrSkip(
+                ConfigCheckerFeature.ENV_CIC_DISCOVERY_UNIT_TEST_AGENT_ID);
         /*
          * ServiceCallResult result = hylandKDService.invokeDiscovery("GET", "/agent/agents", null);
          * assertNotNull(result);
@@ -211,8 +212,8 @@ public class TestHylandKDService {
         Assume.assumeTrue("No configuration parameters set => ignoring the test",
                 ConfigCheckerFeature.hasDiscoveryClientInfo());
 
-        String agentId = System.getenv(ConfigCheckerFeature.ENV_CIC_DISCOVERY_UNIT_TEST_AGENT_ID);
-        Assume.assumeTrue("Missing agent ID env variable", StringUtils.isNotBlank(agentId));
+        String agentId = ConfigCheckerFeature.getFixtureOrSkip(
+                ConfigCheckerFeature.ENV_CIC_DISCOVERY_UNIT_TEST_AGENT_ID);
 
         ServiceCallResult result = hylandKDService.startConversation(null, agentId,
                 "What types of documents are available?", null, null);
@@ -246,8 +247,8 @@ public class TestHylandKDService {
         Assume.assumeTrue("No configuration parameters set => ignoring the test",
                 ConfigCheckerFeature.hasDiscoveryClientInfo());
 
-        String agentId = System.getenv(ConfigCheckerFeature.ENV_CIC_DISCOVERY_UNIT_TEST_AGENT_ID);
-        Assume.assumeTrue("Missing agent ID env variable", StringUtils.isNotBlank(agentId));
+        String agentId = ConfigCheckerFeature.getFixtureOrSkip(
+                ConfigCheckerFeature.ENV_CIC_DISCOVERY_UNIT_TEST_AGENT_ID);
 
         // 1. Start a conversation
         ServiceCallResult result = hylandKDService.startConversation(null, agentId,
@@ -285,8 +286,8 @@ public class TestHylandKDService {
         Assume.assumeTrue("No configuration parameters set => ignoring the test",
                 ConfigCheckerFeature.hasDiscoveryClientInfo());
 
-        String agentId = System.getenv(ConfigCheckerFeature.ENV_CIC_DISCOVERY_UNIT_TEST_AGENT_ID);
-        Assume.assumeTrue("Missing agent ID env variable", StringUtils.isNotBlank(agentId));
+        String agentId = ConfigCheckerFeature.getFixtureOrSkip(
+                ConfigCheckerFeature.ENV_CIC_DISCOVERY_UNIT_TEST_AGENT_ID);
 
         // 1. Start a conversation to get a conversationId and messageId
         ServiceCallResult result = hylandKDService.startConversation(null, agentId,
