@@ -30,6 +30,7 @@ import org.nuxeo.ecm.core.api.DocumentModel;
 import org.nuxeo.ecm.core.api.DocumentModelList;
 import org.nuxeo.labs.hyland.content.intelligence.service.enrichment.CICEnrichmentHelper;
 import org.nuxeo.labs.hyland.content.intelligence.service.enrichment.HylandKEService;
+import org.nuxeo.labs.hyland.content.intelligence.service.enrichment.KEDescriptor;
 import org.nuxeo.runtime.api.Framework;
 
 /**
@@ -62,8 +63,9 @@ public class CICGetTextEmbeddingsOp extends AbstractCICTextEnrichmentOp {
     @Param(name = "instructionsV2JsonStr", required = false)
     protected String instructionsV2JsonStr;
 
+    // Boolean, not boolean: null means "not passed", which must not trigger the async saveDocument WARN
     @Param(name = "saveDocument", required = false, values = "false")
-    protected boolean saveDocument = false;
+    protected Boolean saveDocument;
 
     /**
      * Batch size used when the operation is invoked with a {@link DocumentModelList} input.
@@ -99,7 +101,8 @@ public class CICGetTextEmbeddingsOp extends AbstractCICTextEnrichmentOp {
             scheduleAsyncForDocument(session, doc, buildParamsJson());
             return doc;
         }
-        return runForDocument(session, doc, configName, instructionsV2JsonStr, saveDocument);
+        return runForDocument(session, doc, configName, instructionsV2JsonStr,
+                Boolean.TRUE.equals(saveDocument));
     }
 
     @OperationMethod
@@ -116,7 +119,8 @@ public class CICGetTextEmbeddingsOp extends AbstractCICTextEnrichmentOp {
             scheduleAsyncForDocuments(session, docs, buildParamsJson());
             return docs;
         }
-        return runForDocuments(session, docs, configName, instructionsV2JsonStr, saveDocument, batchSize);
+        return runForDocuments(session, docs, configName, instructionsV2JsonStr,
+                Boolean.TRUE.equals(saveDocument), batchSize);
     }
 
     protected org.json.JSONObject buildParamsJson() {
@@ -134,11 +138,17 @@ public class CICGetTextEmbeddingsOp extends AbstractCICTextEnrichmentOp {
         this.currentConfigName = params.has("configName") ? params.optString("configName", null) : null;
     }
 
-    /** Returns true and WARN-logs when the descriptor does not configure text embeddings. */
+    /**
+     * Returns true and WARN-logs when the descriptor does not configure text embeddings.
+     * <p>
+     * An unknown {@code configName} throws instead, like in every other {@code CIC.*} op: it is a caller error,
+     * not a configuration without embeddings, and used to be reported as the latter.
+     */
     protected boolean isEmbeddingsNotConfigured(String contextLabel) {
         HylandKEService ke = Framework.getService(HylandKEService.class);
-        String facet = ke.getEmbeddingsFacet(configName);
-        String xpath = ke.getEmbeddingsTextXpath(configName);
+        KEDescriptor descriptor = ke.getKEDescriptorOrThrow(configName);
+        String facet = descriptor.getEmbeddingsFacet();
+        String xpath = descriptor.getEmbeddingsTextXpath();
         if (StringUtils.isBlank(facet) || StringUtils.isBlank(xpath)) {
             LOG.warn(
                     "CIC.GetTextEmbeddings skipped: KE descriptor '{}' has no embeddingsFacet/embeddingsTextXpath"

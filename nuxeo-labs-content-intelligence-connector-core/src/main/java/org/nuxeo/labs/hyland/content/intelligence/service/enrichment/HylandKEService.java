@@ -254,6 +254,15 @@ public interface HylandKEService {
     public KEDescriptor getKEDescriptor(String configName);
 
     /**
+     * Same as {@link #getKEDescriptor(String)}, but throws a {@link org.nuxeo.ecm.core.api.NuxeoException} listing
+     * the available configurations instead of returning {@code null} when {@code configName} is unknown. A blank
+     * {@code configName} means {@code "default"}.
+     *
+     * @since 2025.24
+     */
+    public KEDescriptor getKEDescriptorOrThrow(String configName);
+
+    /**
      * Convenience accessor: returns the {@code embeddingsFacet} configured for {@code configName}, or
      * {@code null} if not set. See {@link KEDescriptor#getEmbeddingsFacet()}.
      *

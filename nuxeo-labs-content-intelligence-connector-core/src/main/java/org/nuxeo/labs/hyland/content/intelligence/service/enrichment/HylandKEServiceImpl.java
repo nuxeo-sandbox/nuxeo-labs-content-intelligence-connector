@@ -644,6 +644,11 @@ public class HylandKEServiceImpl extends AbstractCICServiceComponent<KEDescripto
     }
 
     @Override
+    public KEDescriptor getKEDescriptorOrThrow(String configName) {
+        return super.getDescriptorOrThrow(configName);
+    }
+
+    @Override
     public int getDefaultBatchSize() {
         int value = ServicesUtils.configParamToInt(BATCH_SIZE_PARAM, BATCH_SIZE_DEFAULT);
         // A zero batch size never advances the batching loop of the CIC.* ops, a negative one breaks subList().

@@ -158,7 +158,7 @@ The plugin **does not** ship an embeddings facet/schema, so the embeddings opera
 . . .
 ```
 
-If `embeddingsFacet` is missing, **or** the matching `embeddingsImageXpath` / `embeddingsTextXpath` is missing, the corresponding `CIC.GetImageEmbeddings` / `CIC.GetTextEmbeddings` operation **skips the remote CIC call entirely**, logs a WARN, and returns the document unchanged. This keeps cross-plugin compatibility (e.g. `nuxeo-hxai-connector` keeps owning the storage) and avoids paying for a call whose result has nowhere to land.
+If `embeddingsFacet` is missing, **or** the matching `embeddingsImageXpath` / `embeddingsTextXpath` is missing, the corresponding `CIC.GetImageEmbeddings` / `CIC.GetTextEmbeddings` operation **skips the remote CIC call entirely**, logs a WARN, and returns the document unchanged. This keeps cross-plugin compatibility (e.g. `nuxeo-hxai-connector` keeps owning the storage) and avoids paying for a call whose result has nowhere to land. An unknown `configName`, on the other hand, is an error: the operation fails, like every other `CIC.*` operation.
 
 > [!TIP]
 > Storing embeddings is typically used together with the [Nuxeo Custom Page Providers](https://github.com/nuxeo-sandbox/nuxeo-custom-page-providers) plugin, which enables Vector Search with OpenSearch (so, based on embeddings, you can set up similarity search or semantic search, for example).
@@ -654,7 +654,7 @@ Every `CIC.*` document operation accepts an optional `runAsynchronously` boolean
 
 Key points:
 
-- Persistence is forced to `saveDocument=true` inside the Work — async callers have no way to see the resulting document(s). Passing `saveDocument=false` together with `runAsynchronously=true` logs a single WARN per call.
+- Persistence is forced to `saveDocument=true` inside the Work — async callers have no way to see the resulting document(s). Passing `saveDocument=false` explicitly together with `runAsynchronously=true` logs a single WARN per call (not passing `saveDocument` at all logs nothing).
 - Errors land on each document via the standard `CICError` facet (same code path as synchronous calls), so failures are inspectable from the document's metadata view.
 - Single-doc input → one Work for one doc. List input → one Work that processes the list in the same batched code path as the synchronous variant (the existing `batchSize` param still applies).
 - The embeddings operations (`CIC.GetImageEmbeddings`, `CIC.GetTextEmbeddings`) still short-circuit *before* scheduling when the descriptor has no `embeddingsFacet` / `embeddings{Image,Text}Xpath` configured.

@@ -890,6 +890,9 @@ public abstract class AbstractCICEnrichmentOp {
      * Logs a one-shot WARN when {@code saveDocument=false} was passed together with
      * {@code runAsynchronously=true}. Async callers cannot inspect the returned document(s), so
      * the Work always saves regardless of this flag.
+     * <p>
+     * {@link #baseParamsJson} only writes {@code saveDocument} when the caller explicitly passed it: a caller who
+     * simply omitted the parameter must not be warned about a value they never chose.
      */
     protected void warnIfSaveDocumentFalse(JSONObject paramsJson) {
         if (paramsJson.has("saveDocument") && !paramsJson.optBoolean("saveDocument", false)) {
@@ -918,14 +921,16 @@ public abstract class AbstractCICEnrichmentOp {
     }
 
     /**
-     * Convenience helper for subclasses: builds the params JSON skeleton with the params declared
-     * on the abstract base class ({@code configName}, {@code instructionsV2JsonStr},
-     * {@code saveDocument}, {@code batchSize}, {@code runAsynchronously}). Subclasses append their
-     * own fields.
+     * Convenience helper for subclasses: builds the params JSON skeleton with the params shared by
+     * every {@code CIC.*} document op ({@code configName}, {@code instructionsV2JsonStr},
+     * {@code saveDocument}, {@code batchSize}). Subclasses append their own fields.
+     * <p>
+     * {@code saveDocument} is a {@code Boolean} so that {@code null}, a parameter the caller did not pass, can be
+     * told apart from an explicit {@code false}: only the latter is written, see {@link #warnIfSaveDocumentFalse}.
      *
      * @since 2025.16
      */
-    public static JSONObject baseParamsJson(String configName, String instructionsV2JsonStr, boolean saveDocument,
+    public static JSONObject baseParamsJson(String configName, String instructionsV2JsonStr, Boolean saveDocument,
             int batchSize) {
         JSONObject json = new JSONObject();
         if (configName != null) {
@@ -934,7 +939,9 @@ public abstract class AbstractCICEnrichmentOp {
         if (instructionsV2JsonStr != null) {
             json.put("instructionsV2JsonStr", instructionsV2JsonStr);
         }
-        json.put("saveDocument", saveDocument);
+        if (saveDocument != null) {
+            json.put("saveDocument", saveDocument.booleanValue());
+        }
         json.put("batchSize", batchSize);
         return json;
     }

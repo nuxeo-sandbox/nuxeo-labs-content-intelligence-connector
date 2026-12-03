@@ -75,11 +75,11 @@ Javadoc (which lists `CIC_AGENTS_CLIENT_ID` and a `CIC_CONTENTLAKE_SOURCE_ID` th
 - Surefire runs all classes in one JVM and an already-set system property counts as present, so a full `mvn test`
   with the vars exported runs every live family: slow, and it consumes CIC quota.
 - **Green does not mean CIC was exercised.** Fully offline classes: `TestAutomationRegistration`,
-  `TestCICEnrichmentEvent`, `TestCICEnrichmentEventIsolation`, `TestCICEnrichmentHelper`,
+  `TestCICEnrichmentEvent`, `TestCICEnrichmentEventIsolation`, `TestCICEnrichmentHelper`, `TestCICEnrichmentOpParams`,
   `TestCICEnrichmentWorkSession`, `TestCICGetUIBundleConfigOp`, `TestHylandKDGetAnswerPolling`, `TestMiscAutomation`,
   `TestPartialConfigOverride`, `TestServiceCallResult`, `TestServicesUtils`, `TestXMLContributions`. The other classes
-  are live-gated, apart from trivial `testServiceIsDeployed`-style methods. The whole suite must stay green with no
-  `CIC_*` var set.
+  are live-gated, apart from trivial `testServiceIsDeployed`-style methods. No live test runs a `CIC.*` op on a real
+  blob. The whole suite must stay green with no `CIC_*` var set.
 - **A skipped KD single-shot Q&A test is not a pass.** `TestHylandKDService.shouldAskQuestionAndGetAnswerWith{Helper,
   LowLevelCall}` and `TestHylandKDOperations.shouldAskQuestionAndgetAnswer` `Assume`-skip when the final poll is a 200
   with no answer, after logging it at WARN (see `target/surefire-reports/`). Observed: KD answers
@@ -111,7 +111,8 @@ Javadoc (which lists `CIC_AGENTS_CLIENT_ID` and a `CIC_CONTENTLAKE_SOURCE_ID` th
   `.readTimeout` (120 s, `0` = forever, applied in `ServiceCall.openConnection`). Booleans go through
   `ServicesUtils.configParamToBoolean` (`true/yes/on/1`, `false/no/off/0`).
 - Each extension point holds several named contributions, selected by the ops' `configName` param (default
-  `"default"`). Unknown names must fail fast via `AbstractCICServiceComponent.getDescriptorOrThrow`; only the KE
+  `"default"`). Unknown names must fail fast via `AbstractCICServiceComponent.getDescriptorOrThrow` (KE:
+  `getKEDescriptorOrThrow`, used by the embeddings ops before their "not configured" skip); only the KE
   `getEmbeddings*`/`getPictureRenditionName` accessors keep the nullable `getDescriptor` on purpose.
 - **Same-name contributions MERGE** (`registerDescriptorExtension` → `existing.merge(...)`): only non-blank values
   win, and `merge()` resets the cached `authTokenParams`. Adding an `@XNode` field to a descriptor requires: getter,
@@ -159,6 +160,8 @@ Javadoc (which lists `CIC_AGENTS_CLIENT_ID` and a `CIC_CONTENTLAKE_SOURCE_ID` th
   So every concrete op needs a public no-arg constructor, and **every new `@Param` must be written in the op's
   `buildParamsJson()` AND restored in `applyAsyncParams()` (chaining to `super`)**. `AbstractCICImageEnrichmentOp` /
   `AbstractCICTextEnrichmentOp` and `getActionName()` stay `public` for the same reason.
+- `saveDocument` is a `Boolean` param on purpose: `null` (not passed) must not trigger the async "saveDocument=false"
+  WARN, so `baseParamsJson` only writes it when set, and the sync paths pass `Boolean.TRUE.equals(saveDocument)`.
 - The Work forces `saveDocument=true` and runs in the scheduling user's session (`openUserSession()`), falling back to
   a system session only when no user name was captured. Do not revert to `openSystemSession()`: it lets a READ-only
   user write. Test it through ACLs (`TestCICEnrichmentWorkSession`), not `dc:lastContributor` (identical both ways).

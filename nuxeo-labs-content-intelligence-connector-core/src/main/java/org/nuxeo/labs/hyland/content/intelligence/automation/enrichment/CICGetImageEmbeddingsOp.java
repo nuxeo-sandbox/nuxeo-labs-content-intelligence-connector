@@ -30,6 +30,7 @@ import org.nuxeo.ecm.core.api.DocumentModel;
 import org.nuxeo.ecm.core.api.DocumentModelList;
 import org.nuxeo.labs.hyland.content.intelligence.service.enrichment.CICEnrichmentHelper;
 import org.nuxeo.labs.hyland.content.intelligence.service.enrichment.HylandKEService;
+import org.nuxeo.labs.hyland.content.intelligence.service.enrichment.KEDescriptor;
 import org.nuxeo.runtime.api.Framework;
 
 /**
@@ -63,8 +64,9 @@ public class CICGetImageEmbeddingsOp extends AbstractCICImageEnrichmentOp {
     @Param(name = "instructionsV2JsonStr", required = false)
     protected String instructionsV2JsonStr;
 
+    // Boolean, not boolean: null means "not passed", which must not trigger the async saveDocument WARN
     @Param(name = "saveDocument", required = false, values = "false")
-    protected boolean saveDocument = false;
+    protected Boolean saveDocument;
 
     /**
      * Batch size used when the operation is invoked with a {@link DocumentModelList} input.
@@ -98,7 +100,8 @@ public class CICGetImageEmbeddingsOp extends AbstractCICImageEnrichmentOp {
             scheduleAsyncForDocument(session, doc, buildParamsJson());
             return doc;
         }
-        return runForDocument(session, doc, configNameParam, instructionsV2JsonStr, saveDocument);
+        return runForDocument(session, doc, configNameParam, instructionsV2JsonStr,
+                Boolean.TRUE.equals(saveDocument));
     }
 
     @OperationMethod
@@ -115,7 +118,8 @@ public class CICGetImageEmbeddingsOp extends AbstractCICImageEnrichmentOp {
             scheduleAsyncForDocuments(session, docs, buildParamsJson());
             return docs;
         }
-        return runForDocuments(session, docs, configNameParam, instructionsV2JsonStr, saveDocument, batchSize);
+        return runForDocuments(session, docs, configNameParam, instructionsV2JsonStr,
+                Boolean.TRUE.equals(saveDocument), batchSize);
     }
 
     protected org.json.JSONObject buildParamsJson() {
@@ -126,11 +130,17 @@ public class CICGetImageEmbeddingsOp extends AbstractCICImageEnrichmentOp {
         return json;
     }
 
-    /** Returns true and WARN-logs when the descriptor does not configure image embeddings. */
+    /**
+     * Returns true and WARN-logs when the descriptor does not configure image embeddings.
+     * <p>
+     * An unknown {@code configName} throws instead, like in every other {@code CIC.*} op: it is a caller error,
+     * not a configuration without embeddings, and used to be reported as the latter.
+     */
     protected boolean isEmbeddingsNotConfigured(String contextLabel) {
         HylandKEService ke = Framework.getService(HylandKEService.class);
-        String facet = ke.getEmbeddingsFacet(configNameParam);
-        String xpath = ke.getEmbeddingsImageXpath(configNameParam);
+        KEDescriptor descriptor = ke.getKEDescriptorOrThrow(configNameParam);
+        String facet = descriptor.getEmbeddingsFacet();
+        String xpath = descriptor.getEmbeddingsImageXpath();
         if (StringUtils.isBlank(facet) || StringUtils.isBlank(xpath)) {
             LOG.warn(
                     "CIC.GetImageEmbeddings skipped: KE descriptor '{}' has no embeddingsFacet/embeddingsImageXpath"

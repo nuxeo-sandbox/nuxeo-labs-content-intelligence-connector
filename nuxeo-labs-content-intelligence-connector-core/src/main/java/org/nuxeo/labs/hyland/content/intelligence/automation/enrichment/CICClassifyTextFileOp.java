@@ -65,8 +65,9 @@ public class CICClassifyTextFileOp extends AbstractCICTextEnrichmentOp {
     @Param(name = "instructionsV2JsonStr", required = false)
     protected String instructionsV2JsonStr;
 
+    // Boolean, not boolean: null means "not passed", which must not trigger the async saveDocument WARN
     @Param(name = "saveDocument", required = false, values = "false")
-    protected boolean saveDocument = false;
+    protected Boolean saveDocument;
 
     /**
      * Batch size used when the operation is invoked with a {@link DocumentModelList} input.
@@ -94,7 +95,8 @@ public class CICClassifyTextFileOp extends AbstractCICTextEnrichmentOp {
             scheduleAsyncForDocument(session, doc, buildParamsJson());
             return doc;
         }
-        return runForDocument(session, doc, configName, instructionsV2JsonStr, saveDocument);
+        return runForDocument(session, doc, configName, instructionsV2JsonStr,
+                Boolean.TRUE.equals(saveDocument));
     }
 
     @OperationMethod
@@ -104,7 +106,8 @@ public class CICClassifyTextFileOp extends AbstractCICTextEnrichmentOp {
             scheduleAsyncForDocuments(session, docs, buildParamsJson());
             return docs;
         }
-        return runForDocuments(session, docs, configName, instructionsV2JsonStr, saveDocument, batchSize);
+        return runForDocuments(session, docs, configName, instructionsV2JsonStr,
+                Boolean.TRUE.equals(saveDocument), batchSize);
     }
 
     protected org.json.JSONObject buildParamsJson() {
