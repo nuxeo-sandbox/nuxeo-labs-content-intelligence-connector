@@ -198,7 +198,9 @@ public class HylandKEServiceImpl extends AbstractCICServiceComponent<KEDescripto
 
         ServiceCallResult result = null;
 
-        result = invokeEnrichment(configName, "GET", "/content/process/" + jobId + "/results", null);
+        // jobId comes from the caller (HylandKnowledgeEnrichment.GetEnrichmentResults): it must not alter the path.
+        result = invokeEnrichment(configName, "GET",
+                "/content/process/" + ServicesUtils.encodePathSegment(jobId) + "/results", null);
 
         return result;
     }

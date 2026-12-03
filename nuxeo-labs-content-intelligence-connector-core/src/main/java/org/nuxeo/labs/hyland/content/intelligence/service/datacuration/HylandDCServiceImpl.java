@@ -262,7 +262,7 @@ public class HylandDCServiceImpl extends AbstractCICServiceComponent<DCDescripto
         }
 
         DCDescriptor config = getDescriptorOrThrow(configName);
-        String targetUrl = config.getBaseUrl() + "/status/" + jobId;
+        String targetUrl = config.getBaseUrl() + "/status/" + ServicesUtils.encodePathSegment(jobId);
         boolean gotIt = false;
         do {
             if (count > 1) {
