@@ -163,8 +163,8 @@ Javadoc (which lists `CIC_AGENTS_CLIENT_ID` and a `CIC_CONTENTLAKE_SOURCE_ID` th
 - Event `cicCallKEDone` (`CICEnrichmentEvents`): async only, one per CIC call/batch, status `SUCCESS`/`FAILURE`/
   `NO_CALL`. The Work commits the enriched docs BEFORE firing, so no listener can roll them back; keep the separate
   `isTransactionMarkedRollback()` branch (`isTransactionActive()` is false on a rollback-only tx).
-- `processBatch` reports its outcome from a single `finally`; an unexpected exception must yield `FAILURE`, never the
-  initial `SUCCESS`.
+- An unexpected exception must be reported as `FAILURE` (never the initial `SUCCESS`), then rethrown, on both paths:
+  `processBatch` from its single `finally`, `runForDocument` via `reportUnexpectedSingleDocFailure` (+ `CICError`).
 - Metadata-generation ops require `kSimilarMetadataJsonStr` (KE v2 rejects an empty example) and throw on blank;
   example values live only in the Web UI bundle, never as a Java default.
 - `CICEnrichmentHelperImpl.metadataJsonValueToString`: keep `0`/`false` (only `null`/`""` are dropped), never coerce

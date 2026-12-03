@@ -46,8 +46,9 @@ package org.nuxeo.labs.hyland.content.intelligence.automation.enrichment;
  * at all (e.g. document has no blob). Inspect {@link #CTX_RESPONSE_STATUS}:
  * <ul>
  * <li>{@code "SUCCESS"} — KE call returned and {@code response.status == "SUCCESS"}.</li>
- * <li>{@code "FAILURE"} — KE call returned but the envelope reports a failure (non-2xx, missing
- * envelope, status != SUCCESS, action-level error, or empty action result).</li>
+ * <li>{@code "FAILURE"} — the KE call failed (IO error, non-2xx, missing envelope, status != SUCCESS,
+ * action-level error, or empty action result), or an unexpected error stopped the processing (the Work then
+ * fails too).</li>
  * <li>{@code "NO_CALL"} — no CIC call was made (e.g. the document had no usable blob); a
  * synthetic envelope is provided in {@link #CTX_RESPONSE_ENVELOPE_JSON}.</li>
  * </ul>

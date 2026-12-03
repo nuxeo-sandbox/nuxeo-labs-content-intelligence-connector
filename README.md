@@ -707,8 +707,8 @@ The event is a standard `DocumentEventContext`. Its **principal document** is th
 **`cicResponseStatus` values**:
 
 - `SUCCESS` — KE call returned and the inner envelope reports `response.status == "SUCCESS"`.
-- `FAILURE` — A KE call was made but the envelope is non-2xx, missing, malformed, has `status != SUCCESS`, an action-level error, or an empty action result. Per-document errors (e.g. `applyResult` failed on one doc inside a successful batch) are tracked via the `CICError` facet and do NOT flip the batch-level status.
-- `NO_CALL` — No CIC call was made (e.g. document had no usable blob, or an `IOException` happened before sending). `cicResponseEnvelopeJson` carries a synthetic envelope `{"responseCode":0,"responseMessage":"…","response":null}`.
+- `FAILURE` — The KE call failed: the call itself (`IOException`, `cicResponseCode` `0`), a non-2xx, missing or malformed envelope, `status != SUCCESS`, an action-level error, or an empty action result. Also fired when an unexpected error stops the processing (unknown `configName`, incomplete credentials, document that cannot be saved, ...); the Work then fails, and for a single-document Work the error is also recorded as a `CICError` on the document when possible. Per-document errors (e.g. `applyResult` failed on one doc inside a successful batch) are tracked via the `CICError` facet and do NOT flip the batch-level status.
+- `NO_CALL` — No CIC call was made because no document of the batch had a usable blob. `cicResponseEnvelopeJson` carries a synthetic envelope `{"responseCode":0,"responseMessage":"…","response":null}`, also used by the `FAILURE` cases where CIC returned nothing.
 
 **Constants for the event name and context keys** are exposed by `org.nuxeo.labs.hyland.content.intelligence.automation.enrichment.CICEnrichmentEvents`. Importing them avoids string typos.
 

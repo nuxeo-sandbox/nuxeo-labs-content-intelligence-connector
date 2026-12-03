@@ -21,7 +21,9 @@ package org.nuxeo.labs.hyland.content.intelligence.test;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
+import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -31,13 +33,16 @@ import jakarta.inject.Inject;
 import org.json.JSONObject;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.nuxeo.ecm.core.api.Blobs;
 import org.nuxeo.ecm.core.api.CoreSession;
 import org.nuxeo.ecm.core.api.DocumentModel;
+import org.nuxeo.ecm.core.api.NuxeoException;
 import org.nuxeo.ecm.core.api.impl.DocumentModelListImpl;
 import org.nuxeo.ecm.platform.test.PlatformFeature;
 import org.nuxeo.labs.hyland.content.intelligence.automation.enrichment.AbstractCICEnrichmentOp;
 import org.nuxeo.labs.hyland.content.intelligence.automation.enrichment.AbstractCICEnrichmentOp.BatchOutcome;
 import org.nuxeo.labs.hyland.content.intelligence.automation.enrichment.CICGetImageDescriptionOp;
+import org.nuxeo.labs.hyland.content.intelligence.automation.enrichment.CICSummarizeTextOp;
 import org.nuxeo.labs.hyland.content.intelligence.service.enrichment.HylandKEService;
 import org.nuxeo.runtime.api.Framework;
 import org.nuxeo.runtime.test.runner.Deploy;
@@ -222,5 +227,32 @@ public class TestCICEnrichmentEvent {
         } finally {
             Framework.getProperties().remove(HylandKEService.BATCH_SIZE_PARAM);
         }
+    }
+
+    /**
+     * An exception escaping the single-document path (here an unknown configName, rejected before any HTTP call)
+     * used to leave the document without a CICError and fire no event. It must be reported, then rethrown.
+     *
+     * @since 2025.24
+     */
+    @Test
+    public void shouldReportAnUnexpectedFailureOnTheSingleDocPath() {
+        DocumentModel doc = session.createDocumentModel("/", "doc-unknown-config", "File");
+        doc.setPropertyValue("file:content", (Serializable) Blobs.createBlob("Some text to summarize."));
+        doc = session.createDocument(doc);
+
+        List<BatchOutcome> captured = new CopyOnWriteArrayList<>();
+        try {
+            new CICSummarizeTextOp().runForDocument(session, doc, "no-such-config", null, true, captured::add);
+            fail("An unknown configName must not be silently ignored");
+        } catch (NuxeoException e) {
+            // Expected: the failure is rethrown once reported
+        }
+
+        assertEquals(1, captured.size());
+        assertEquals("FAILURE", captured.get(0).responseStatus);
+        assertEquals(List.of(doc.getId()), captured.get(0).docIds);
+        assertTrue("The failure was not recorded on the document",
+                session.getDocument(doc.getRef()).hasFacet("CICError"));
     }
 }

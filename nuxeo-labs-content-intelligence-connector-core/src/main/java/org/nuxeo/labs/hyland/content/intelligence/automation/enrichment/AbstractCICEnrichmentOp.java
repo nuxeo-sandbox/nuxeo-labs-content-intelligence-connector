@@ -24,6 +24,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 import org.apache.commons.lang3.StringUtils;
@@ -218,6 +219,10 @@ public abstract class AbstractCICEnrichmentOp {
      * notifies {@code onBatchComplete} exactly once with the outcome of the call (success, failure,
      * or no-call). Used by {@link CICEnrichmentWork} to fire the
      * {@link CICEnrichmentEvents#CIC_CALL_KE_DONE} event.
+     * <p>
+     * An unexpected exception (unknown {@code configName}, incomplete credentials, a document that cannot be
+     * saved, ...) is reported like in the multi-document path: a {@code CICError} is recorded on the document when
+     * possible, the consumer receives a {@code FAILURE} outcome, and the exception is rethrown.
      *
      * @since 2025.20
      */
@@ -228,6 +233,52 @@ public abstract class AbstractCICEnrichmentOp {
             throw new NuxeoException("Input document is required");
         }
         Consumer<BatchOutcome> consumer = onBatchComplete == null ? NOOP_BATCH_OUTCOME_CONSUMER : onBatchComplete;
+
+        // Tells whether the outcome was already reported, so that a failure is reported exactly once.
+        AtomicBoolean reported = new AtomicBoolean();
+        try {
+            return enrichSingleDoc(session, doc, configName, instructionsV2JsonStr, saveDocument, outcome -> {
+                reported.set(true);
+                consumer.accept(outcome);
+            });
+        } catch (RuntimeException e) {
+            if (!reported.get()) {
+                reportUnexpectedSingleDocFailure(session, doc, saveDocument, consumer, e);
+            }
+            throw e;
+        }
+    }
+
+    /**
+     * Reports an exception that escaped {@link #enrichSingleDoc}, mirroring the catch block of
+     * {@link #processBatch}. Without it, the document got no {@code CICError} and no {@code cicCallKEDone} event
+     * was fired: in an asynchronous Work, the failure was only visible in the server logs.
+     */
+    private void reportUnexpectedSingleDocFailure(CoreSession session, DocumentModel doc, boolean saveDocument,
+            Consumer<BatchOutcome> consumer, RuntimeException e) {
+
+        LOG.error("Unexpected failure while running KE action {} on document {}", getActionName(), doc.getId(), e);
+        try {
+            Framework.getService(HylandKEService.class)
+                     .setCICError(doc, HylandKEService.SERVICE_LABEL, 0, "Unexpected failure", e.getMessage(), null);
+            if (saveDocument) {
+                session.saveDocument(doc);
+            }
+        } catch (RuntimeException recordingFailure) {
+            // Typically, the failure was the save itself (e.g. refused by the ACLs): it fails again here.
+            e.addSuppressed(recordingFailure);
+        }
+        try {
+            consumer.accept(new BatchOutcome(List.of(doc.getId()),
+                    noCallEnvelopeJson("Unexpected failure: " + e.getMessage()), 0, "FAILURE", 0, 1));
+        } catch (RuntimeException ex) {
+            LOG.warn("Batch-outcome consumer failed for action {}: {}", getActionName(), ex.getMessage(), ex);
+        }
+    }
+
+    /** Body of {@link #runForDocument}: every expected outcome is reported through {@link #finishSingleDoc}. */
+    private DocumentModel enrichSingleDoc(CoreSession session, DocumentModel doc, String configName,
+            String instructionsV2JsonStr, boolean saveDocument, Consumer<BatchOutcome> consumer) {
 
         HylandKEService ke = Framework.getService(HylandKEService.class);
         CICEnrichmentHelper helper = Framework.getService(CICEnrichmentHelper.class);
