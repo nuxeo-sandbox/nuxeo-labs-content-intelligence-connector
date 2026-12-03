@@ -151,8 +151,9 @@ Javadoc (which lists `CIC_AGENTS_CLIENT_ID` and a `CIC_CONTENTLAKE_SOURCE_ID` th
 
 - The 10 `CIC.*` document ops accept a document or a `DocumentModelList` (processed in batches: `batchSize` param,
   `<= 0` → `nuxeo.hyland.cic.enrichment.batchSize`, default 10) and `runAsynchronously`.
-- Async contract (`CICEnrichmentWork`, category `cicEnrichment`, which has no queue contribution and so runs on the
-  `default` queue): the Work re-creates the op by reflection and restores its params with `applyAsyncParams(JSONObject)`.
+- Async contract (`CICEnrichmentWork`, category and dedicated queue `cicEnrichment`, `cic-workmanager-contrib.xml`,
+  1 thread unless `nuxeo.works.queue.cicEnrichment.maxThreads`): the Work re-creates the op by reflection and restores
+  its params with `applyAsyncParams(JSONObject)`.
   So every concrete op needs a public no-arg constructor, and **every new `@Param` must be written in the op's
   `buildParamsJson()` AND restored in `applyAsyncParams()` (chaining to `super`)**. `AbstractCICImageEnrichmentOp` /
   `AbstractCICTextEnrichmentOp` and `getActionName()` stay `public` for the same reason.

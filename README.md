@@ -122,7 +122,7 @@ Notes:
 
 Both are **global**, like `moreLogs`, and apply to every HTTP call made to Content Intelligence. `0` means "wait forever", which is what the plugin did before 2025.22.
 
-The read timeout is deliberately generous: some Content Intelligence endpoints legitimately take a long time to answer. It only needs to be low enough that a dead connection is eventually released. This matters most for asynchronous enrichment: the `cicEnrichment` Work queue defaults to `maxThreads=1`, so a single call that never returns used to freeze all background enrichment with nothing in the logs to explain it.
+The read timeout is deliberately generous: some Content Intelligence endpoints legitimately take a long time to answer. It only needs to be low enough that a dead connection is eventually released. This matters most for asynchronous enrichment: the `cicEnrichment` Work queue has a single thread by default, so a single call that never returns would freeze all background enrichment with nothing in the logs to explain it.
 
 ### Multiple accounts: named contributions (`configName`)
 
@@ -656,7 +656,7 @@ Key points:
 - Errors land on each document via the standard `CICError` facet (same code path as synchronous calls), so failures are inspectable from the document's metadata view.
 - Single-doc input → one Work for one doc. List input → one Work that processes the list in the same batched code path as the synchronous variant (the existing `batchSize` param still applies).
 - The embeddings operations (`CIC.GetImageEmbeddings`, `CIC.GetTextEmbeddings`) still short-circuit *before* scheduling when the descriptor has no `embeddingsFacet` / `embeddings{Image,Text}Xpath` configured.
-- All Works run under the `cicEnrichment` category. Cap concurrency in `nuxeo.conf` via `nuxeo.works.queue.cicEnrichment.maxThreads` (Nuxeo's default is `1`).
+- All Works run on the plugin's dedicated `cicEnrichment` queue, with **1 thread** by default (before 2025.24, they silently ran on Nuxeo's shared `default` queue and the parameter below had no effect). Raise the concurrency in `nuxeo.conf` with `nuxeo.works.queue.cicEnrichment.maxThreads`, keeping in mind the rate limits of your CIC account.
 
 > [!IMPORTANT]
 > **Since 2025.22 the background Work runs as the user who scheduled it**, not as a system session. The

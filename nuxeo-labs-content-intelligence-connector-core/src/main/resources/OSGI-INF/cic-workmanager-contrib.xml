@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<component name="org.nuxeo.labs.hyland.content.intelligence.workmanager">
+
+  <!--
+    Dedicated queue for the asynchronous Knowledge Enrichment Works (CICEnrichmentWork, category cicEnrichment).
+    Without it, the category falls back to Nuxeo's shared "default" queue, where a slow CIC call holds a thread
+    that other Works need, and where the maxThreads parameter below has no effect.
+  -->
+  <extension target="org.nuxeo.ecm.core.work.service" point="queues">
+    <queue id="cicEnrichment">
+      <name>CIC Enrichment</name>
+      <maxThreads>${nuxeo.works.queue.cicEnrichment.maxThreads:=1}</maxThreads>
+      <category>cicEnrichment</category>
+    </queue>
+  </extension>
+
+</component>

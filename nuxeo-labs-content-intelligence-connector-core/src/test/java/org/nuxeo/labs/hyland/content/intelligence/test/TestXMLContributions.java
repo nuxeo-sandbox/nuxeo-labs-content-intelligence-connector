@@ -32,10 +32,13 @@ import org.apache.commons.lang3.StringUtils;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.nuxeo.directory.test.DirectoryFeature;
+import org.nuxeo.ecm.core.work.api.WorkManager;
+import org.nuxeo.ecm.core.work.api.WorkQueueDescriptor;
 import org.nuxeo.ecm.directory.Directory;
 import org.nuxeo.ecm.directory.Session;
 import org.nuxeo.ecm.directory.api.DirectoryService;
 import org.nuxeo.ecm.platform.test.PlatformFeature;
+import org.nuxeo.labs.hyland.content.intelligence.automation.enrichment.CICEnrichmentWork;
 import org.nuxeo.labs.hyland.content.intelligence.service.CICServiceConstants;
 import org.nuxeo.labs.hyland.content.intelligence.service.agents.HylandAgentsService;
 import org.nuxeo.labs.hyland.content.intelligence.service.contentlake.ContentLakeService;
@@ -210,6 +213,24 @@ public class TestXMLContributions {
         assertEquals("Embeddings", keService.getEmbeddingsFacet("more-ke-with-embeddings"));
         assertEquals("embeddings:image", keService.getEmbeddingsImageXpath("more-ke-with-embeddings"));
         assertEquals("embeddings:text", keService.getEmbeddingsTextXpath("more-ke-with-embeddings"));
+    }
+
+    /**
+     * The async enrichment Works must run on their own queue, so that
+     * {@code nuxeo.works.queue.cicEnrichment.maxThreads} applies. Without the queue contribution, the category
+     * silently fell back to the shared {@code default} queue.
+     *
+     * @since 2025.24
+     */
+    @Test
+    public void enrichmentWorksShouldHaveTheirOwnQueue() {
+
+        WorkManager wm = Framework.getService(WorkManager.class);
+        assertEquals("cicEnrichment", wm.getCategoryQueueId(CICEnrichmentWork.CATEGORY));
+
+        WorkQueueDescriptor queue = wm.getWorkQueueDescriptor("cicEnrichment");
+        assertNotNull(queue);
+        assertEquals(1, queue.getMaxThreads());
     }
 
 }

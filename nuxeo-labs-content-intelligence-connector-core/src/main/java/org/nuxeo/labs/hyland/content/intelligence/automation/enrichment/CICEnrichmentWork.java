@@ -82,7 +82,8 @@ import org.nuxeo.runtime.transaction.TransactionHelper;
  * user who may read but not write a document no longer causes it to be modified. A permission failure surfaces as
  * a {@code CICError} facet on the document, like any other per-document error.
  * <p>
- * All instances run under the {@code cicEnrichment} category. Tune the queue size via
+ * All instances run under the {@code cicEnrichment} category, routed to the dedicated {@code cicEnrichment} queue
+ * ({@code OSGI-INF/cic-workmanager-contrib.xml}, 1 thread by default). Tune it via
  * {@code nuxeo.works.queue.cicEnrichment.maxThreads} in {@code nuxeo.conf}.
  *
  * @since 2025.16

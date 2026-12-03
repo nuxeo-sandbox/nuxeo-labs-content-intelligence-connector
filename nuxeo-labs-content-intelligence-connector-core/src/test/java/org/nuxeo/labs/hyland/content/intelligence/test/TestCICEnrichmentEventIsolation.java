@@ -86,8 +86,7 @@ public class TestCICEnrichmentEventIsolation {
                 CICGetImageDescriptionOp.class.getName(), "{}", false);
         wm.schedule(work);
 
-        // Wait on all queues: the cicEnrichment category maps to the catch-all "default" queue in the
-        // test runtime (no dedicated named queue is contributed), so awaiting it by id would NPE.
+        // Wait on all queues, not only cicEnrichment: the work must be done AND the listeners it fired as well.
         boolean completed = wm.awaitCompletion(60, TimeUnit.SECONDS);
         assertTrue("cicEnrichment Work did not complete in time", completed);
 
