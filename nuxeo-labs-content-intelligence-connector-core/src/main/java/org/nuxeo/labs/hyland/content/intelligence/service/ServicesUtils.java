@@ -229,6 +229,24 @@ public class ServicesUtils {
     }
 
     /**
+     * Logs {@code message} at INFO, through {@link #forceLogInfo}, but only when {@link #isMoreLogs()} is true. Does
+     * nothing otherwise, so callers never need to guard the call.
+     * <p>
+     * For the per-call traces that are not the call to CIC itself (polling steps, Work scheduling, ...), which
+     * {@link #logCICCall} covers. A plain {@code log.info} is not an option for them: it is invisible with Nuxeo's
+     * default logging configuration ({@code org.nuxeo} at WARN) even when {@code moreLogs} is enabled, and it
+     * floods the logs of anyone raising that level, whatever {@code moreLogs} says.
+     *
+     * @since 2025.24
+     */
+    public static void logIfMoreLogs(Class<?> clazz, String message) {
+
+        if (isMoreLogs()) {
+            forceLogInfo(clazz, message);
+        }
+    }
+
+    /**
      * Formats a single document as a {@link #logCICCall} target: {@code "document <id>"}.
      *
      * @since 2025.20

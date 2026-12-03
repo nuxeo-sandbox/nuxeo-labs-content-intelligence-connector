@@ -77,9 +77,9 @@ Javadoc (which lists `CIC_AGENTS_CLIENT_ID` and a `CIC_CONTENTLAKE_SOURCE_ID` th
 - **Green does not mean CIC was exercised.** Fully offline classes: `TestAutomationRegistration`,
   `TestCICEnrichmentEvent`, `TestCICEnrichmentEventIsolation`, `TestCICEnrichmentHelper`, `TestCICEnrichmentOpParams`,
   `TestCICEnrichmentWorkSession`, `TestCICGetUIBundleConfigOp`, `TestHylandKDGetAnswerPolling`, `TestMiscAutomation`,
-  `TestPartialConfigOverride`, `TestServiceCallResult`, `TestServicesUtils`, `TestXMLContributions`. The other classes
-  are live-gated, apart from trivial `testServiceIsDeployed`-style methods. No live test runs a `CIC.*` op on a real
-  blob. The whole suite must stay green with no `CIC_*` var set.
+  `TestMoreLogsTraces`, `TestPartialConfigOverride`, `TestServiceCallResult`, `TestServicesUtils`,
+  `TestXMLContributions`. The other classes are live-gated, apart from trivial `testServiceIsDeployed`-style methods.
+  No live test runs a `CIC.*` op on a real blob. The whole suite must stay green with no `CIC_*` var set.
 - **A skipped KD single-shot Q&A test is not a pass.** `TestHylandKDService.shouldAskQuestionAndGetAnswerWith{Helper,
   LowLevelCall}` and `TestHylandKDOperations.shouldAskQuestionAndgetAnswer` `Assume`-skip when the final poll is a 200
   with no answer, after logging it at WARN (see `target/surefire-reports/`). Observed: KD answers
@@ -132,8 +132,10 @@ Javadoc (which lists `CIC_AGENTS_CLIENT_ID` and a `CIC_CONTENTLAKE_SOURCE_ID` th
   (`parseResponseOrRaw`).
 - **KE is v2-only.** Do not reintroduce a v1 path or a v1/v2 switch. Actions use v2 lowerCamelCase names
   (`imageDescription`), tests included. The `instructionsV2JsonStr` param names stay (Studio chains use them).
-- `ServicesUtils.logCICCall(...)` is the single `moreLogs` trace entry point and checks the flag itself, so callers
-  never guard it. It is wired for KE (+ `HylandKECurateOp`, logged as `DC`) only. Verbose payload dumps must stay
+- `moreLogs` traces go through `ServicesUtils.logCICCall(...)` (the calls to CIC, wired for KE + `HylandKECurateOp`,
+  logged as `DC`) or `logIfMoreLogs(...)` (polling steps, Work scheduling); both check the flag, so callers never
+  guard them. Never a plain per-call `log.info`: `org.nuxeo` is at WARN in Nuxeo's default `log4j2.xml`, so it is
+  invisible even with `moreLogs`, and floods the logs once someone raises the level. Verbose payload dumps must stay
   behind `isMoreLogs()`, never `log.isInfoEnabled()` (KD dumps end-user questions). `isMoreLogs()` is intentionally
   not cached (tests toggle it in the shared JVM).
 - Long polling: use a `sleepBetweenPullAttempts()`-style helper (restore the interrupt flag, throw `NuxeoException`);

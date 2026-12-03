@@ -305,7 +305,8 @@ public class HylandDCServiceImpl extends AbstractCICServiceComponent<DCDescripto
                             gotIt = true;
                         }
                     } else {
-                        log.info("Pulling Data Curation status for job {}, status: {}", jobId, status);
+                        ServicesUtils.logIfMoreLogs(getClass(),
+                                "Pulling Data Curation status for job " + jobId + ", status: " + status);
                     }
                 }
             }

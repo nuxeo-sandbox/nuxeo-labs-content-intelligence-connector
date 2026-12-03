@@ -345,7 +345,7 @@ public class HylandKEServiceImpl extends AbstractCICServiceComponent<KEDescripto
         JSONObject serviceResponse;
 
         // Gated by nuxeo.hyland.cic.moreLogs: file names and instructions are sensitive enough not to be dumped
-        // on every call at the default INFO level.
+        // on every call as soon as someone raises the org.nuxeo loggers to INFO.
         if (ServicesUtils.isMoreLogs()) {
             StringBuilder sb = new StringBuilder("HylandKEServiceImpl#enrich:");
             sb.append("\n  configName: ").append(StringUtils.isBlank(configName) ? "default" : configName);
@@ -547,7 +547,7 @@ public class HylandKEServiceImpl extends AbstractCICServiceComponent<KEDescripto
         ServiceCallResult result;
         int count = 1;
 
-        log.info("pullEnrichmentResults for Job ID '{}'.", resultId);
+        ServicesUtils.logIfMoreLogs(getClass(), "pullEnrichmentResults for Job ID '" + resultId + "'.");
 
         do {
             if (count > 1) {

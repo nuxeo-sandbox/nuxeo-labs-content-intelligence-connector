@@ -111,6 +111,7 @@ Notes:
 * Nothing is logged when no call is made at all (for instance when no document in the batch has a blob).
 * Only Knowledge Enrichment and Data Curation emit these traces today. Knowledge Discovery, Agents, Ingest and Content Lake will be covered later.
 * Knowledge Discovery and Knowledge Enrichment additionally dump the full request payload when this parameter is on. Bear in mind that the Discovery payload contains the questions typed by end users.
+* A few other per-call traces are also logged only when this parameter is on: the scheduling of an asynchronous enrichment (`Scheduled CICEnrichmentWork ...`) and the polling of the Knowledge Enrichment and Data Curation results.
 * Accepted values are `true`/`yes`/`on`/`1` and `false`/`no`/`off`/`0`, case-insensitively. Anything else logs an error and falls back to the default.
 
 ### HTTP timeouts (`nuxeo.hyland.cic.http.*`)

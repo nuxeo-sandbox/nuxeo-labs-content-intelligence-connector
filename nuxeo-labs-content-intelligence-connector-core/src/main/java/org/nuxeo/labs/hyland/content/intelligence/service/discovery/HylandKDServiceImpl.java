@@ -161,7 +161,8 @@ public class HylandKDServiceImpl extends AbstractCICServiceComponent<KDDescripto
 
         /*
          * Gated by nuxeo.hyland.cic.moreLogs: this dumps the full payload, which includes the questions asked by
-         * end users. Nuxeo's root level being INFO, it used to be emitted on every single call in production.
+         * end users. It used to depend on the INFO level only, so raising the org.nuxeo loggers to INFO (WARN by
+         * default) dumped every question in the server logs.
          */
         if (ServicesUtils.isMoreLogs()) {
             StringBuilder sb = new StringBuilder("HylandKDServiceImpl#invokeDiscovery:");

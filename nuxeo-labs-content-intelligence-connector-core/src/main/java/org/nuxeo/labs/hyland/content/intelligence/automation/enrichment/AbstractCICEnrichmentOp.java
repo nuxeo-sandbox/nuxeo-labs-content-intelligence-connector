@@ -827,7 +827,8 @@ public abstract class AbstractCICEnrichmentOp {
                 getClass().getName(), paramsJson.toString(), false);
         work.setOriginatingUsername(originatingUsername(session));
         wm.schedule(work, true);
-        LOG.info("Scheduled CICEnrichmentWork (single doc {}) for op {}", doc.getId(), getClass().getName());
+        ServicesUtils.logIfMoreLogs(getClass(),
+                "Scheduled CICEnrichmentWork (single doc " + doc.getId() + ") for op " + getClass().getName());
     }
 
     /**
@@ -856,7 +857,8 @@ public abstract class AbstractCICEnrichmentOp {
                 paramsJson.toString(), true);
         work.setOriginatingUsername(originatingUsername(session));
         wm.schedule(work, true);
-        LOG.info("Scheduled CICEnrichmentWork ({} docs) for op {}", ids.size(), getClass().getName());
+        ServicesUtils.logIfMoreLogs(getClass(),
+                "Scheduled CICEnrichmentWork (" + ids.size() + " docs) for op " + getClass().getName());
     }
 
     /**
