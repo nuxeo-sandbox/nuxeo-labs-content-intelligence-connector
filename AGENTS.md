@@ -76,14 +76,16 @@ Javadoc (which lists `CIC_AGENTS_CLIENT_ID` and a `CIC_CONTENTLAKE_SOURCE_ID` th
   with the vars exported runs every live family: slow, and it consumes CIC quota.
 - **Green does not mean CIC was exercised.** Fully offline classes: `TestAutomationRegistration`,
   `TestCICEnrichmentEvent`, `TestCICEnrichmentEventIsolation`, `TestCICEnrichmentHelper`,
-  `TestCICEnrichmentWorkSession`, `TestCICGetUIBundleConfigOp`, `TestMiscAutomation`, `TestPartialConfigOverride`,
-  `TestServiceCallResult`, `TestServicesUtils`, `TestXMLContributions`. The other classes are live-gated, apart from
-  trivial `testServiceIsDeployed`-style methods. The whole suite must stay green with no `CIC_*` var set.
+  `TestCICEnrichmentWorkSession`, `TestCICGetUIBundleConfigOp`, `TestHylandKDGetAnswerPolling`, `TestMiscAutomation`,
+  `TestPartialConfigOverride`, `TestServiceCallResult`, `TestServicesUtils`, `TestXMLContributions`. The other classes
+  are live-gated, apart from trivial `testServiceIsDeployed`-style methods. The whole suite must stay green with no
+  `CIC_*` var set.
 - **A skipped KD single-shot Q&A test is not a pass.** `TestHylandKDService.shouldAskQuestionAndGetAnswerWith{Helper,
   LowLevelCall}` and `TestHylandKDOperations.shouldAskQuestionAndgetAnswer` `Assume`-skip when the final poll is a 200
   with no answer, after logging it at WARN (see `target/surefire-reports/`). Observed: KD answers
   `"responseCompleteness": "Error"` on that legacy flow (`POST /agent/agents/{id}/questions` +
-  `GET /qna/questions/{id}/answer`) while the Conversation API works with the same agent. `CIC.KDAskQuestionForUI`
+  `GET /qna/questions/{id}/answer`) while the Conversation API works with the same agent. `getAnswer()` stops polling
+  on that terminal `Error` (`TestHylandKDGetAnswerPolling`, offline). `CIC.KDAskQuestionForUI`
   (the `cic-kd-ask-question*` buttons) uses the same flow. Both the helper test and the Operations test also pass
   WITHOUT asserting anything on a non-200.
 - `TestAutomationRegistration` classpath-scans the compiled `automation` package for `@Operation` classes (ID

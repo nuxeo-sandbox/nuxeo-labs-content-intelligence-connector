@@ -69,6 +69,14 @@ public class HylandKDServiceImpl extends AbstractCICServiceComponent<KDDescripto
 
     public static final int PULL_RESULTS_SLEEP_INTERVAL_DEFAULT = 5000;
 
+    /**
+     * Terminal value of the {@code responseCompleteness} field returned by {@code GET /qna/questions/{id}/answer}:
+     * the question failed and no answer will come, so {@link #getAnswer} stops polling (compared ignoring case).
+     *
+     * @since 2025.24
+     */
+    public static final String RESPONSE_COMPLETENESS_ERROR = "Error";
+
     protected static Map<String, AuthenticationToken> discoveryAuthTokens = null;
 
     protected static String defaultSourceId;
@@ -297,7 +305,14 @@ public class HylandKDServiceImpl extends AbstractCICServiceComponent<KDDescripto
                 // In this case, response.getString("answer") throws an error
                 String answer = response.optString("answer", null);
                 String responseCompleteness = response.optString("responseCompleteness", "");
-                done = StringUtils.isNotBlank(answer) && "complete".equalsIgnoreCase(responseCompleteness);
+                if (RESPONSE_COMPLETENESS_ERROR.equalsIgnoreCase(responseCompleteness)) {
+                    // Terminal: KD does not turn an "Error" into an answer, waiting for all the attempts is useless.
+                    log.error("getAnswer() for question {}: Knowledge Discovery reports responseCompleteness \"{}\","
+                            + " giving up.", questionId, responseCompleteness);
+                    done = true;
+                } else {
+                    done = StringUtils.isNotBlank(answer) && "complete".equalsIgnoreCase(responseCompleteness);
+                }
             }
 
             // Only wait when another attempt will actually follow.
