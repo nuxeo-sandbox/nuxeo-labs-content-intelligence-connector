@@ -6,7 +6,7 @@ Apply the global Nuxeo plugin rules from `~/.config/opencode/AGENTS.md` (jakarta
 
 ## Layout
 
-Maven multi-module (parent `pom.xml`, Nuxeo parent `2025.18`, current version `2025.23.0-SNAPSHOT`; latest released `2025.22.0`):
+Maven multi-module (parent `pom.xml`, Nuxeo parent `2025.24`, current version `2025.23.0-SNAPSHOT`; latest released `2025.22.0`):
 - `nuxeo-labs-content-intelligence-connector-core/` — all Java code, contributions, tests, Web UI assets
 - `nuxeo-labs-content-intelligence-connector-package/` — Nuxeo MarketPlace package assembly
 
@@ -214,11 +214,6 @@ There is **no formatter config, no `.editorconfig`, no checkstyle/spotless** in 
 - Keys `label.document.type.cic*` (e.g. `label.document.type.cicagentandconfig`) are NEVER directly referenced from HTML/JS — Nuxeo Web UI resolves them implicitly from the doctype name (see https://doc.nuxeo.com/nxdoc/web-ui-managing-translations/#implicit-translation-generation). Do NOT delete them as "orphans".
 - Directory CSV `label` columns under `core/src/main/resources/directories/cic-*.csv` reference `label.cic.imageclass.*` and `label.cic.textclass.*` — these MUST exist in the i18n files.
 - Stock keys to ignore when auditing: `label.dublincore.*`, `operationButton.bulk.poll.*` (defined by Web UI itself).
-
-## Known bugs / gaps (flagged, not fixed)
-
-- **`http/ServiceCall` sets no connect/read timeout on its `HttpURLConnection`s** — an unresponsive CIC endpoint blocks the calling thread forever, including the `cicEnrichment` Work threads (queue default `maxThreads=1`, so one hung call stalls all async enrichment). Left as is on purpose: adding timeouts changes behavior. Do not "just add" them as a drive-by fix.
-- `forms/cic-summary-view.html` line 16: `<label>label.ui.summary.calledWithWordCount</label>` is a raw key (missing `[[i18n(...)]]` wrapper) — renders the literal key string on screen. The i18n entry exists; only the form needs the wrapper fix.
 
 ## Polymer element conventions (lessons learned)
 
