@@ -38,6 +38,8 @@ import org.nuxeo.ecm.platform.test.PlatformFeature;
 import org.nuxeo.labs.hyland.content.intelligence.automation.enrichment.AbstractCICEnrichmentOp;
 import org.nuxeo.labs.hyland.content.intelligence.automation.enrichment.AbstractCICEnrichmentOp.BatchOutcome;
 import org.nuxeo.labs.hyland.content.intelligence.automation.enrichment.CICGetImageDescriptionOp;
+import org.nuxeo.labs.hyland.content.intelligence.service.enrichment.HylandKEService;
+import org.nuxeo.runtime.api.Framework;
 import org.nuxeo.runtime.test.runner.Deploy;
 import org.nuxeo.runtime.test.runner.Features;
 import org.nuxeo.runtime.test.runner.FeaturesRunner;
@@ -64,6 +66,9 @@ public class TestCICEnrichmentEvent {
 
     @Inject
     protected CoreSession session;
+
+    @Inject
+    protected HylandKEService keService;
 
     @Test
     public void shouldFireOutcomeWithNoCallStatusForBlobLessSingleDoc() {
@@ -187,5 +192,35 @@ public class TestCICEnrichmentEvent {
         DocumentModel result = op.runForDocument(session, doc, null, null, true);
         assertNotNull(result);
         assertTrue("doc should carry CICError facet", result.hasFacet("CICError"));
+    }
+
+    /**
+     * A configured default batch size of 0 made the batching loop spin forever, a negative one made
+     * {@code subList} throw. The service must fall back to {@link HylandKEService#BATCH_SIZE_DEFAULT}.
+     *
+     * @since 2025.24
+     */
+    @Test
+    public void shouldIgnoreANonPositiveConfiguredBatchSize() {
+        DocumentModelListImpl docs = new DocumentModelListImpl();
+        for (int i = 0; i < 3; i++) {
+            DocumentModel d = session.createDocumentModel("/", "doc-bad-batch-" + i, "File");
+            docs.add(session.createDocument(d));
+        }
+
+        try {
+            for (String badValue : new String[] { "0", "-5" }) {
+                Framework.getProperties().setProperty(HylandKEService.BATCH_SIZE_PARAM, badValue);
+                // Checked first: a regression must fail here, not hang in runForDocuments below.
+                assertEquals(HylandKEService.BATCH_SIZE_DEFAULT, keService.getDefaultBatchSize());
+
+                List<BatchOutcome> captured = new CopyOnWriteArrayList<>();
+                new CICGetImageDescriptionOp().runForDocuments(session, docs, null, null, true, 0, captured::add);
+                assertEquals(1, captured.size());
+                assertEquals(3, captured.get(0).docIds.size());
+            }
+        } finally {
+            Framework.getProperties().remove(HylandKEService.BATCH_SIZE_PARAM);
+        }
     }
 }

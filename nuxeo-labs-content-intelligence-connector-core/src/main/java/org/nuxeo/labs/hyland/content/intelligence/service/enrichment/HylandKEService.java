@@ -96,8 +96,8 @@ public interface HylandKEService {
 
     /**
      * Returns the effective default batch size used by multi-document KE operations: value of the
-     * {@link #BATCH_SIZE_PARAM} configuration parameter when set, otherwise
-     * {@link #BATCH_SIZE_DEFAULT}.
+     * {@link #BATCH_SIZE_PARAM} configuration parameter when set to a positive integer, otherwise
+     * {@link #BATCH_SIZE_DEFAULT}. Always strictly positive.
      *
      * @since 2025.16
      */

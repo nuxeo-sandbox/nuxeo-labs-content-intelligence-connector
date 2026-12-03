@@ -643,7 +643,14 @@ public class HylandKEServiceImpl extends AbstractCICServiceComponent<KEDescripto
 
     @Override
     public int getDefaultBatchSize() {
-        return ServicesUtils.configParamToInt(BATCH_SIZE_PARAM, BATCH_SIZE_DEFAULT);
+        int value = ServicesUtils.configParamToInt(BATCH_SIZE_PARAM, BATCH_SIZE_DEFAULT);
+        // A zero batch size never advances the batching loop of the CIC.* ops, a negative one breaks subList().
+        if (value <= 0) {
+            log.error("Parameter <{}> must be a positive integer (got {}). Using default value {}.", BATCH_SIZE_PARAM,
+                    value, BATCH_SIZE_DEFAULT);
+            return BATCH_SIZE_DEFAULT;
+        }
+        return value;
     }
 
     @Override

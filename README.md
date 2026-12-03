@@ -628,7 +628,7 @@ For **multi-doc calls, pass `saveDocument=true`** unless you have a specific rea
 
 ### Configuration parameter
 
-- `nuxeo.hyland.cic.enrichment.batchSize` (int, default `10`) — default batch size used when the operation `batchSize` parameter is `<= 0`.
+- `nuxeo.hyland.cic.enrichment.batchSize` (int, default `10`) — default batch size used when the operation `batchSize` parameter is `<= 0`. A value that is not a positive integer logs an error and `10` is used.
 
 ### Example (JS Automation)
 
