@@ -224,15 +224,17 @@ For example, to add the embeddings configuration to the `default` Knowledge Enri
 
 The following **facets** are declared and added **dynamically at runtime** by the operations on the target document the first time a successful call is made — you do **not** need to attach them up-front to `File`, `Picture` or any custom doctype:
 
-| Facet | Schema | Filled by |
-| --- | --- | --- |
-| `CICSummary` | `cic_summary` | `CIC.SummarizeText` |
-| `CICClassification` | `cic_classification` | `CIC.ClassifyImage`, `CIC.ClassifyTextFile` |
-| `CICNamedEntities` | `cic_named_entities` | `CIC.GetNamedEntitiesFromImage`, `CIC.GetNamedEntitiesFromText` |
-| `CICMetadataDetection` | `cic_metadata_detection` | `CIC.GetImageMetadata` |
-| `CICTextMetadata` | `cic_text_metadata` | `CIC.GetTextMetadata` |
-| `CICImageDescription` | `cic_image_description` | `CIC.GetImageDescription` |
-| `CICError` | `cic_error` | All `CIC.*` enrichment ops, on failure |
+| Facet | Schema | Prefix | Filled by |
+| --- | --- | --- | --- |
+| `CICSummary` | `cic_summary` | `cicsummary` | `CIC.SummarizeText` |
+| `CICClassification` | `cic_classification` | `cicclassification` | `CIC.ClassifyImage`, `CIC.ClassifyTextFile` |
+| `CICNamedEntities` | `cic_named_entities` | `cicnamedentities` | `CIC.GetNamedEntitiesFromImage`, `CIC.GetNamedEntitiesFromText` |
+| `CICMetadataDetection` | `cic_metadata_detection` | `cicmetadatadetection` | `CIC.GetImageMetadata`, `CIC.GetTextMetadata` |
+| `CICTextMetadata` | `cic_text_metadata` | `cictextmetadata` | Nothing yet: reserved for a future, more structured text-metadata mapping |
+| `CICImageDescription` | `cic_image_description` | `cicimagedescription` | `CIC.GetImageDescription` |
+| `CICError` | `cic_error` | `cicerror` | All `CIC.*` enrichment ops, on failure |
+
+In Web UI layouts and in the REST API JSON, fields are named with the schema **prefix** (`document.properties['cicsummary:summary']`), not with the schema name.
 
 `CICError` carries `service`, `responseCode`, `responseMessage`, `message` and `fullResponseJson` (the full upstream `ServiceCallResult` envelope, JSON-serialized). It is automatically cleared on the next successful call.
 
@@ -448,12 +450,12 @@ For every CIC schema/facet the plugin persists, a small Polymer element is shipp
 
 | File | Tag | Reads / writes | Notes |
 | --- | --- | --- | --- |
-| `forms/cic-summary-view.html` | `<cic-summary-view>` | `cic_summary:summary` | Renders the text summary if the `CICSummary` facet is present. |
-| `forms/cic-image-description-view.html` | `<cic-image-description-view>` | `cic_image_description:description` | Renders the image description if the `CICImageDescription` facet is present. |
-| `forms/cic-classification-view.html` | `<cic-classification-view>` | `cic_classification:imageClass` / `:textClass` | Read-only label of the chosen class. |
+| `forms/cic-summary-view.html` | `<cic-summary-view>` | `cicsummary:summary`, `cicsummary:doneWithMaxWordCount` | Renders the text summary if the `CICSummary` facet is present. |
+| `forms/cic-image-description-view.html` | `<cic-image-description-view>` | `cicimagedescription:description` | Renders the image description if the `CICImageDescription` facet is present. |
+| `forms/cic-classification-view.html` | `<cic-classification-view>` | `cicclassification:imageClass` / `:textClass` | Read-only label of the chosen class. |
 | `forms/cic-classification-edit.html` | `<cic-classification-edit>` | same | Editable picker bound to the `cicImageClassification` / `cicTextClassification` vocabulary. |
-| `forms/cic-named-entities-view.html` | `<cic-named-entities-view>` | `cic_named_entities:entities` | Renders the entities list. |
-| `forms/cic-metadata-detection-view.html` | `<cic-metadata-detection-view>` | `cic_metadata_detection:metadata` | Renders the `field/value` items extracted from images. |
+| `forms/cic-named-entities-view.html` | `<cic-named-entities-view>` | `cicnamedentities:entities` | Renders the entities list. |
+| `forms/cic-metadata-detection-view.html` | `<cic-metadata-detection-view>` | `cicmetadatadetection:metadata` | Renders the `field/value` items extracted from images or text files. |
 | `forms/cic-metadata-detection-edit.html` | `<cic-metadata-detection-edit>` | same | Editable variant. |
 
 All elements take a single `document` property (the standard Nuxeo Web UI `document` object) and silently render nothing when the underlying facet/field is missing — safe to drop unconditionally into a layout.
