@@ -105,32 +105,36 @@ public class TestHylandKEEnrichOp {
         // Now check service results
         JSONObject response = resultJson.getJSONObject("response");
         String status = response.getString("status");
-        assertNotEquals("FAILURE", status); // We accept PARTIAL_FAILURE
+        // A PARTIAL_FAILURE is caught below, by the failing action, with its error.
+        assertNotEquals("KE job failed: " + response, "FAILURE", status);
 
         JSONArray results = response.getJSONArray("results");
         JSONObject theResult = results.getJSONObject(0);
 
         // ==========> Description
-        JSONObject descriptionJson = theResult.getJSONObject("imageDescription");
-        if (descriptionJson.getBoolean("isSuccess")) {
-            String description = descriptionJson.getString("result");
-            // We should have at least "Mickey"
-            assertTrue(description.toLowerCase().indexOf("mickey") > -1);
-        }
+        String description = getSuccessfulAction(theResult, "imageDescription").getString("result");
+        // We should have at least "Mickey"
+        assertTrue(description, description.toLowerCase().indexOf("mickey") > -1);
 
         // ==========> Embeddings
-        JSONObject embeddingsJson = theResult.getJSONObject("imageEmbeddings");
-        if (embeddingsJson.getBoolean("isSuccess")) {
-            JSONArray embeddings = embeddingsJson.getJSONArray("result");
-            assertTrue(embeddings.length() == 1024);
-        }
+        JSONArray embeddings = getSuccessfulAction(theResult, "imageEmbeddings").getJSONArray("result");
+        assertEquals(1024, embeddings.length());
 
         // ==========> Classification
-        JSONObject classificationJson = theResult.getJSONObject("imageClassification");
-        if (classificationJson.getBoolean("isSuccess")) {
-            String classification = classificationJson.getString("result");
-            assertEquals("disney", classification.toLowerCase());
-        }
+        String classification = getSuccessfulAction(theResult, "imageClassification").getString("result");
+        assertEquals("disney", classification.toLowerCase());
+    }
+
+    /**
+     * Returns the result of one action, failing with KE's error when the action did not succeed.
+     * <p>
+     * The tests used to check the action results only {@code if (isSuccess)}: whenever KE failed an action
+     * (guardrail, validation error, ...), they passed while asserting nothing.
+     */
+    protected static JSONObject getSuccessfulAction(JSONObject objectKeyResult, String actionKey) {
+        JSONObject actionJson = objectKeyResult.getJSONObject(actionKey);
+        assertTrue(actionKey + " failed: " + actionJson.opt("error"), actionJson.getBoolean("isSuccess"));
+        return actionJson;
     }
 
     @Test
@@ -183,26 +187,21 @@ public class TestHylandKEEnrichOp {
         // Now check service results
         JSONObject response = resultJson.getJSONObject("response");
         String status = response.getString("status");
-        assertNotEquals("FAILURE", status); // We accept PARTIAL_FAILURE
+        // A PARTIAL_FAILURE is caught below, by the failing action, with its error.
+        assertNotEquals("KE job failed: " + response, "FAILURE", status);
 
         JSONArray results = response.getJSONArray("results");
         JSONObject theResult = results.getJSONObject(0);
 
         // ==========> Description
-        // Mandatory success: a rejected instruction used to make the test pass while asserting nothing.
-        JSONObject descriptionJson = theResult.getJSONObject("imageDescription");
-        assertTrue("imageDescription failed: " + descriptionJson.opt("error"), descriptionJson.getBoolean("isSuccess"));
-        String description = descriptionJson.getString("result");
+        String description = getSuccessfulAction(theResult, "imageDescription").getString("result");
         // We should have at least "Mickey"
         assertTrue(description, description.toLowerCase().indexOf("mickey") > -1);
         // Instructions followed
         assertTrue("Not in French: " + description, looksFrench(description));
 
         // ==========> Classification
-        JSONObject classificationJson = theResult.getJSONObject("imageClassification");
-        assertTrue("imageClassification failed: " + classificationJson.opt("error"),
-                classificationJson.getBoolean("isSuccess"));
-        String classification = classificationJson.getString("result");
+        String classification = getSuccessfulAction(theResult, "imageClassification").getString("result");
         assertEquals("special", classification.toLowerCase());
     }
 
@@ -270,25 +269,21 @@ public class TestHylandKEEnrichOp {
         // Now check service results
         JSONObject response = resultJson.getJSONObject("response");
         String status = response.getString("status");
-        assertNotEquals("FAILURE", status); // We accept PARTIAL_FAILURE
+        assertNotEquals("KE job failed: " + response, "FAILURE", status);
 
         JSONArray results = response.getJSONArray("results");
         JSONObject theResult = results.getJSONObject(0);
 
         // ==========> Description
-        JSONObject descriptionJson = theResult.getJSONObject("imageDescription");
-        if (descriptionJson.getBoolean("isSuccess")) {
-            String description = descriptionJson.getString("result");
-            // We should have at least "Mickey"
-            assertTrue(description.toLowerCase().indexOf("mickey") > -1);
-            // Instructions followed: the colors, black included, are described
-            assertTrue(description.toLowerCase().indexOf("black") > -1);
+        String description = getSuccessfulAction(theResult, "imageDescription").getString("result");
+        // We should have at least "Mickey"
+        assertTrue(description, description.toLowerCase().indexOf("mickey") > -1);
+        // Instructions followed: the colors, black included, are described
+        assertTrue(description, description.toLowerCase().indexOf("black") > -1);
 
-            // Apache split words.
-            // Assume a 30% margin in number of words
-            assertTrue(StringUtils.split(description).length < 130);
-        }
-
+        // Apache split words.
+        // Assume a 30% margin in number of words
+        assertTrue(description, StringUtils.split(description).length < 130);
     }
 
     @Test
@@ -337,25 +332,22 @@ public class TestHylandKEEnrichOp {
 
         JSONObject responseJson = result.getResponseAsJSONObject();
         String status = responseJson.getString("status");
-        // We accept PARTIAL FAILURE.
-        assertNotEquals("FAILURE", status);
+        // A PARTIAL_FAILURE is caught below, by the failing action, with its error.
+        assertNotEquals("KE job failed: " + responseJson, "FAILURE", status);
 
         JSONArray results = responseJson.getJSONArray("results");
-        assertTrue(results.length() == 2);
+        assertEquals(2, results.length());
 
         // Check we have a description with the correct object Mapping
         results.forEach(oneResult -> {
             JSONObject resultObj = (JSONObject) oneResult;
 
-            JSONObject descriptionObj = resultObj.getJSONObject("imageDescription");
-            assertNotNull(descriptionObj);
+            String description = getSuccessfulAction(resultObj, "imageDescription").getString("result");
+            assertTrue(StringUtils.isNotBlank(description));
 
-            boolean isSuccess = descriptionObj.getBoolean("isSuccess");
-            if (isSuccess) {
-                String objectKey = resultObj.getString("objectKey");
-                // Must exists in the returned mapping
-                assertTrue(TestHylandKEDCService.hasValueInJSONArray(mapping, "objectKey", objectKey));
-            }
+            String objectKey = resultObj.getString("objectKey");
+            // Must exists in the returned mapping
+            assertTrue(objectKey, TestHylandKEDCService.hasValueInJSONArray(mapping, "objectKey", objectKey));
         });
 
     }
