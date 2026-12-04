@@ -10,7 +10,6 @@ All i18n keys are namespaced under `label.ui.cic.*` (see the i18n/messages*.json
 -->
 
 <link rel="import" href="elements/cic-agent-and-config-picker.html">
-<link rel="import" href="elements/cic-kd-ask-question.html">
 <link rel="import" href="elements/cic-kd-ask-question-with-selected.html">
 <link rel="import" href="elements/cic-kd-conversation.html">
 <link rel="import" href="elements/cic-ui-config-page.html">
@@ -265,14 +264,9 @@ All i18n keys are namespaced under `label.ui.cic.*` (see the i18n/messages*.json
 
 <!-- ==================== Knowledge Discovery - Ask question ==================== -->
 
-<!-- Single-document context: open the dialog from the document toolbar. -->
-<nuxeo-slot-content name="cic-kd-ask-question" slot="DOCUMENT_ACTIONS" order="-10">
-  <template>
-    <cic-kd-ask-question icon="icons:speaker-notes" label="label.ui.cic.kd-ask.askKD"></cic-kd-ask-question>
-  </template>
-</nuxeo-slot-content>
-
-<!-- Multi-document context: open the dialog from a results selection toolbar. -->
+<!-- Multi-document context: open the dialog from a results selection toolbar. The answer is restricted to the
+     selected documents (CIC.KDAskQuestionForUI starts a KD conversation with them as contextObjectIds).
+     There is no single-document "ask" button anymore: without documents it duplicated cic-kd-conversation. -->
 <nuxeo-slot-content name="cic-kd-ask-question-with-selected" slot="RESULTS_SELECTION_ACTIONS" order="1">
   <template>
     <cic-kd-ask-question-with-selected icon="icons:speaker-notes" label="label.ui.cic.kd-ask.askKD" selected-items="[[selectedItems]]"></cic-kd-ask-question-with-selected>

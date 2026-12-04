@@ -25,6 +25,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import jakarta.inject.Inject;
@@ -34,8 +35,10 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.junit.After;
 import org.junit.Assert;
 import org.junit.Assume;
+import org.junit.Before;
 import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -44,7 +47,10 @@ import org.nuxeo.ecm.automation.OperationContext;
 import org.nuxeo.ecm.automation.test.AutomationFeature;
 import org.nuxeo.ecm.core.api.Blob;
 import org.nuxeo.ecm.core.api.CoreSession;
-import org.nuxeo.labs.hyland.content.intelligence.automation.discovery.HylandKDAskQuestionAndGetAnswerOp;
+import org.nuxeo.ecm.core.api.DocumentModel;
+import org.nuxeo.ecm.core.api.DocumentModelList;
+import org.nuxeo.ecm.core.api.impl.DocumentModelListImpl;
+import org.nuxeo.labs.hyland.content.intelligence.automation.discovery.CICKDAskQuestionForUIOp;
 import org.nuxeo.labs.hyland.content.intelligence.automation.discovery.HylandKDGetAllAgentsOp;
 import org.nuxeo.labs.hyland.content.intelligence.automation.discovery.HylandKDInvokeOp;
 import org.nuxeo.labs.hyland.content.intelligence.automation.discovery.HylandKDStartConversationOp;
@@ -70,6 +76,18 @@ public class TestHylandKDOperations {
 
     @Inject
     protected HylandKDService hylandKDService;
+
+    protected String previousReadTimeout;
+
+    @Before
+    public void raiseReadTimeout() {
+        previousReadTimeout = ConfigCheckerFeature.raiseReadTimeoutForKDConversations();
+    }
+
+    @After
+    public void restoreReadTimeout() {
+        ConfigCheckerFeature.restoreReadTimeout(previousReadTimeout);
+    }
 
     @Ignore
     @Test
@@ -125,44 +143,68 @@ public class TestHylandKDOperations {
 
     }
 
+    /**
+     * {@code CIC.KDAskQuestionForUI} starts a Knowledge Discovery conversation per question and sends its input
+     * documents as {@code contextObjectIds}.
+     * <p>
+     * Asked without input, the answer references documents of the KD repository that do not exist in this test
+     * repository, hence a {@code noReferencesMessage}. Asked with a document unknown to KD as context, the answer is
+     * restricted to it, so KD references nothing and there is no {@code noReferencesMessage}: the second call fails
+     * if the input documents do not reach Knowledge Discovery.
+     *
+     * @since 2025.25
+     */
     @Test
-    public void shouldAskQuestionAndgetAnswer() throws Exception {
+    public void shouldAskQuestionForUIRestrictedToInputDocuments() throws Exception {
 
         Assume.assumeTrue("No configuration parameters set => ignoring the test",
                 ConfigCheckerFeature.hasDiscoveryClientInfo());
 
         String agentId = ConfigCheckerFeature.getFixtureOrSkip(
                 ConfigCheckerFeature.ENV_CIC_DISCOVERY_UNIT_TEST_AGENT_ID);
+        String question = "What types of documents are available?";
+
+        // 1. No input documents: no restriction
+        JSONObject response = runAskQuestionForUI(agentId, question, null);
+        assertEquals("Answered", response.getString("status"));
+        assertTrue(StringUtils.isNotBlank(response.optString("answer")));
+        assertEquals(0, response.getJSONArray("references").length());
+        String noReferencesMessage = response.getString("noReferencesMessage");
+        if (StringUtils.isBlank(noReferencesMessage)) {
+            log.warn("shouldAskQuestionForUIRestrictedToInputDocuments - KD referenced no document:\n{}",
+                    response.toString(2));
+        }
+        Assume.assumeTrue("KD referenced no document for this question => the restriction cannot be checked",
+                StringUtils.isNotBlank(noReferencesMessage));
+
+        // 2. Restricted to a document Knowledge Discovery does not know: nothing can be referenced
+        DocumentModel doc = session.createDocumentModel("/", "kd-context-doc", "File");
+        doc = session.createDocument(doc);
+        session.save();
+        response = runAskQuestionForUI(agentId, question, new DocumentModelListImpl(List.of(doc)));
+        assertEquals("Answered", response.getString("status"));
+        assertEquals(0, response.getJSONArray("references").length());
+        assertEquals("The answer must not reference documents outside the input ones: " + response, "",
+                response.getString("noReferencesMessage"));
+    }
+
+    protected JSONObject runAskQuestionForUI(String agentId, String question, DocumentModelList input)
+            throws Exception {
 
         OperationContext ctx = new OperationContext(session);
-
+        if (input != null) {
+            ctx.setInput(input);
+        }
         Map<String, Object> params = new HashMap<>();
         params.put("agentId", agentId);
-        params.put("question", "How many documents do we have in this repository?");
-        // No contextObjectIds, nor jsonPayload nor extra headers in this test
+        params.put("question", question);
 
-        Blob result = (Blob) automationService.run(ctx, HylandKDAskQuestionAndGetAnswerOp.ID, params);
-        Assert.assertNotNull(result);
-
+        Blob result = (Blob) automationService.run(ctx, CICKDAskQuestionForUIOp.ID, params);
+        assertNotNull(result);
         JSONObject resultJson = new JSONObject(result.getString());
+        assertEquals("Unexpected response: " + resultJson, 200, resultJson.getInt("responseCode"));
 
-        int responseCode = resultJson.getInt("responseCode");
-        // We can't consider a 404 as an error here, it's the service not responding in time.
-        if (responseCode == 200) {
-            JSONObject response = resultJson.getJSONObject("response");
-            // The op returns the last poll on timeout: a 200 whose answer is still null.
-            String answer = response.optString("answer", null);
-            if (StringUtils.isBlank(answer)) {
-                log.warn("shouldAskQuestionAndgetAnswer - no complete answer in time, last response:\n{}",
-                        resultJson.toString(2));
-            }
-            Assume.assumeTrue("KD returned 200 without a complete answer in time => ignoring the test",
-                    StringUtils.isNotBlank(answer));
-
-            String answerAgentId = response.getString("agentId");
-            assertEquals(agentId, answerAgentId);
-        }
-
+        return resultJson.getJSONObject("response");
     }
 
     // ======================================================================

@@ -44,12 +44,16 @@ import org.nuxeo.labs.hyland.content.intelligence.service.discovery.HylandKDServ
 import org.nuxeo.runtime.api.Framework;
 
 /**
- * UI-oriented operation that asks a question to Knowledge Discovery and resolves
- * the returned objectReferences to actual Nuxeo documents.
+ * UI-oriented operation that asks a question to Knowledge Discovery and resolves the documents referenced in the
+ * answer to actual Nuxeo documents.
  * <p>
- * Input: optional {@link DocumentModelList} used as KD context. For each document, if
- * the {@code kdinfo:objectId} property exists and is set, it is used as the KD object id;
- * otherwise the document UUID is used.
+ * Since 2025.25, each call starts a new Knowledge Discovery conversation (Conversation API, synchronous): the
+ * single-shot question API it used before (question + polling) was deprecated by Knowledge Discovery. The output is
+ * unchanged, plus a {@code status} field.
+ * <p>
+ * Input: optional {@link DocumentModelList} used as KD context: they are sent as {@code contextObjectIds}, which
+ * restricts the answer to these documents. For each document, if the {@code kdinfo:objectId} property exists and is
+ * set, it is used as the KD object id; otherwise the document UUID is used.
  * <p>
  * Output: a JSON {@link Blob} with the canonical envelope:
  * <pre>
@@ -59,22 +63,27 @@ import org.nuxeo.runtime.api.Framework;
  *   "response": {
  *     "question": "...",
  *     "answer": "...",
+ *     "status": "Answered",
  *     "references": [{"uid":"...","title":"..."}, ...],
  *     "noReferencesMessage": "..."
  *   }
  * }
  * </pre>
+ * {@code status} is the Knowledge Discovery message status ({@code Answered}, {@code Blocked}, {@code Error}, ...).
+ * With {@code Blocked}, {@code answer} holds the refusal returned by Knowledge Discovery.
  * On error (non 2xx) the upstream envelope is returned unchanged.
  *
  * @since 2025.16
  */
 @Operation(id = CICKDAskQuestionForUIOp.ID, category = CICServiceConstants.OPERATION_CATEGORY,
         label = "CIC: KD Ask Question (for UI)", description = ""
-        + "Asks a question to Knowledge Discovery and resolves objectReferences to Nuxeo documents."
-        + " Input is an optional document list used as KD context (kdinfo:objectId is preferred over uuid)."
+        + "Asks a question to Knowledge Discovery (a new conversation per call) and resolves the documents referenced"
+        + " in the answer to Nuxeo documents."
+        + " Input is an optional document list used as KD context: the answer is restricted to these documents"
+        + " (kdinfo:objectId is preferred over uuid)."
         + " agentId is optional; if not passed it is read from nuxeo.hyland.cic.discovery.default.agentId."
         + " configName is the name of the XML configuration to use (default: 'default')."
-        + " Returns a JSON blob with {responseCode, responseMessage, response:{question, answer, references,"
+        + " Returns a JSON blob with {responseCode, responseMessage, response:{question, answer, status, references,"
         + " noReferencesMessage}}."
         + " On error the upstream envelope is returned unchanged.")
 public class CICKDAskQuestionForUIOp {
@@ -125,8 +134,8 @@ public class CICKDAskQuestionForUIOp {
             }
         }
 
-        ServiceCallResult result = kdService.askQuestionAndGetAnswer(configName, agentId, question, objKeys, null,
-                null);
+        // One new conversation per question: the Conversation API replaces the deprecated single-shot flow.
+        ServiceCallResult result = kdService.startConversation(configName, agentId, question, objKeys, null, null);
 
         int responseCode = result.getResponseCode();
         // On error, return the upstream envelope unchanged
@@ -136,34 +145,13 @@ public class CICKDAskQuestionForUIOp {
 
         JSONObject upstream = new JSONObject(result.toJsonString());
         JSONObject upstreamResponse = upstream.optJSONObject("response");
-        if (upstreamResponse == null) {
-            upstreamResponse = new JSONObject();
+        JSONObject message = upstreamResponse == null ? null : upstreamResponse.optJSONObject("message");
+        if (message == null) {
+            message = new JSONObject();
         }
 
-        // Resolve references: extract Nuxeo doc ids from objectReferences[*].objectId
-        List<String> ids = new ArrayList<>();
-        JSONArray objectReferences = upstreamResponse.optJSONArray("objectReferences");
-        if (objectReferences != null) {
-            for (int i = 0; i < objectReferences.length(); i++) {
-                JSONObject oneRef = objectReferences.optJSONObject(i);
-                if (oneRef == null) {
-                    continue;
-                }
-                String objectId = oneRef.optString("objectId", null);
-                if (StringUtils.isBlank(objectId)) {
-                    continue;
-                }
-                String docId = extractNuxeoDocID(objectId);
-                // Validate as UUID to avoid NXQL injection (KD-controlled input)
-                try {
-                    UUID.fromString(docId);
-                } catch (IllegalArgumentException e) {
-                    log.warn("Skipping non-UUID objectId from KD response: {}", docId);
-                    continue;
-                }
-                ids.add(docId);
-            }
-        }
+        // Resolve references: Nuxeo doc ids extracted (and validated) from message.documentReferences[*].documentId
+        List<String> ids = extractReferencedDocIds(message);
 
         JSONArray references = new JSONArray();
         String noReferencesMessage = "";
@@ -203,8 +191,9 @@ public class CICKDAskQuestionForUIOp {
 
         // Build the new envelope
         JSONObject newResponse = new JSONObject();
-        newResponse.put("question", upstreamResponse.opt("question"));
-        newResponse.put("answer", upstreamResponse.opt("answer"));
+        newResponse.put("question", message.optString("question", question));
+        newResponse.put("answer", message.opt("answer"));
+        newResponse.put("status", message.opt("status"));
         newResponse.put("references", references);
         newResponse.put("noReferencesMessage", noReferencesMessage);
 
@@ -214,6 +203,56 @@ public class CICKDAskQuestionForUIOp {
         finalEnvelope.put("response", newResponse);
 
         return Blobs.createJSONBlob(finalEnvelope.toString());
+    }
+
+    /**
+     * Returns the Nuxeo document ids referenced by a Knowledge Discovery conversation message, from its
+     * {@code documentReferences[*].documentId}, without duplicates and in order.
+     * <p>
+     * The ids come from Knowledge Discovery and are concatenated into an NXQL query, so they are untrusted input:
+     * only canonical UUIDs ({@code UUID.fromString} round trip) are kept, everything else is logged and skipped.
+     *
+     * @param message the {@code message} object of a start/continue conversation response, may be null
+     * @return the ids, never null
+     * @since 2025.25
+     */
+    public static List<String> extractReferencedDocIds(JSONObject message) {
+
+        List<String> ids = new ArrayList<>();
+        JSONArray documentReferences = message == null ? null : message.optJSONArray("documentReferences");
+        if (documentReferences == null) {
+            return ids;
+        }
+
+        for (int i = 0; i < documentReferences.length(); i++) {
+            JSONObject oneRef = documentReferences.optJSONObject(i);
+            String documentId = oneRef == null ? null : oneRef.optString("documentId", null);
+            if (StringUtils.isBlank(documentId)) {
+                continue;
+            }
+            String docId = extractNuxeoDocID(documentId);
+            // Validate as UUID to avoid NXQL injection (KD-controlled input)
+            if (!isCanonicalUUID(docId)) {
+                log.warn("Skipping non-UUID documentId from KD response: {}", docId);
+                continue;
+            }
+            if (!ids.contains(docId)) {
+                ids.add(docId);
+            }
+        }
+
+        return ids;
+    }
+
+    /**
+     * {@code UUID.fromString} alone is lenient (it accepts {@code "1-2-3-4-5"}), hence the round trip check.
+     */
+    protected static boolean isCanonicalUUID(String value) {
+        try {
+            return UUID.fromString(value).toString().equalsIgnoreCase(value);
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 
     /**

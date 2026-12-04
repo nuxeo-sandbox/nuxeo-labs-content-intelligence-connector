@@ -7,7 +7,7 @@ This part of the plugin connects a [Nuxeo](https://www.hyland.com/solutions/prod
 
 It provides two kinds of operations handling the calls to the service (see details for each operation below):
 
-* For ease of use, High-level operations (`HylandKnowledgeDiscovery.getAllAgents` and `HylandKnowledgeDiscovery.askQuestionAndGetAnswer`) that perform all the different individual calls required to get the answer from the service. No need to know the exact endpoints and JSON payload, etc.
+* For ease of use, High-level operations (`HylandAgents.getAllAgents`, `HylandAgents.AskKDQuestionViaRAGAgent`, ...) that perform all the different individual calls required to get the answer from the service. No need to know the exact endpoints and JSON payload, etc.
 * A low-level operation, `HylandKnowledgeDiscovery.Invoke`, that calls the service and returns the JSON response without adding any logic. This is for flexibility: When/if Hyland Content Intelligence adds new endpoints, and/or adds/changes endpoint expected payload, no need to wait for a new version of the plugin, just modify the caller (in most of our usages, Nuxeo Studio project and JavaScript Automation).
 
 > [!NOTE]
@@ -317,7 +317,7 @@ Syntax is the same as `HylandAgents.InvokeTaskAgent` (only internally, the endpo
 ### `HylandAgents.AskKDQuestionViaRAGAgent`
 
 A high level operation that runs a _rag_ agent asking question to Knowledge Discovery.
-This is using Agent Builder instead of direct calls to KD, which allows for more features, like the ability to set guardrails to use. The answer will be about the same (maybe with a different phrasing) than calling `HylandKnowledgeDiscovery.askQuestionAndGetAnswer`.
+This is using Agent Builder instead of direct calls to KD, which allows for more features, like the ability to set guardrails to use. The answer will be about the same (maybe with a different phrasing) than calling `HylandKnowledgeDiscovery.startConversation`.
 
 > [!TIP]
 > Remember the agent ID is an agentic agent ID, not a KD agent ID.
@@ -337,7 +337,7 @@ This is using Agent Builder instead of direct calls to KD, which allows for more
 The plugin sends the question (and the optional `contextObjectIds`) to the service and wait for the answer.
 
 > [!NOTE]
-> Compared to calling `HylandKnowledgeDiscovery.askQuestionAndGetAnswer`, there is not loop for pulling the results, so, it is less consuming and more reliable.
+> There is no loop for pulling the results: the answer is returned by the call.
 
 > [!NOTE]
 > Reminder: To get the JSON string from this blob, you must call its `getString()` method (see example below). Then you can `JSON.parse` this string and find the full response form the service in the `response` property.

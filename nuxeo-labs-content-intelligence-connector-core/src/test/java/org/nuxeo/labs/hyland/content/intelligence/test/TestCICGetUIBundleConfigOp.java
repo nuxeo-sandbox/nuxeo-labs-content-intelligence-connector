@@ -160,9 +160,9 @@ public class TestCICGetUIBundleConfigOp {
                 + "    </nuxeo-filter>\n"
                 + "  </template>\n"
                 + "</nuxeo-slot-content>\n"
-                + "<nuxeo-slot-content name=\"cic-kd-ask-question\" slot=\"DOCUMENT_ACTIONS\" order=\"3\" disabled>\n"
+                + "<nuxeo-slot-content name=\"cic-kd-conversation\" slot=\"DOCUMENT_ACTIONS\" order=\"3\" disabled>\n"
                 + "  <template>\n"
-                + "    <cic-kd-ask-question icon=\"icons:question-answer\"></cic-kd-ask-question>\n"
+                + "    <cic-kd-conversation icon=\"icons:question-answer\"></cic-kd-conversation>\n"
                 + "  </template>\n"
                 + "</nuxeo-slot-content>\n"
                 + "<nuxeo-slot-content name=\"cic-something-bare\" slot=\"USER_MENU_ACTIONS\" order=\"1\">\n"
@@ -190,10 +190,10 @@ public class TestCICGetUIBundleConfigOp {
         assertEquals("File", summarize.getString("filterType"));
         assertEquals("ReadWrite", summarize.getString("filterPermission"));
 
-        JSONObject ask = findByName(buttons, "cic-kd-ask-question");
-        assertNotNull(ask);
-        assertTrue("disabled flag must be detected from bare attribute", ask.getBoolean("disabled"));
-        assertEquals("KD", ask.getString("category"));
+        JSONObject conversation = findByName(buttons, "cic-kd-conversation");
+        assertNotNull(conversation);
+        assertTrue("disabled flag must be detected from bare attribute", conversation.getBoolean("disabled"));
+        assertEquals("KD", conversation.getString("category"));
 
         JSONObject bare = findByName(buttons, "cic-something-bare");
         assertNotNull(bare);

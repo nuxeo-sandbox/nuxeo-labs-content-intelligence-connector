@@ -18,6 +18,7 @@
  */
 package org.nuxeo.labs.hyland.content.intelligence.automation.discovery;
 
+import java.util.List;
 import java.util.Map;
 
 import org.nuxeo.ecm.automation.core.annotations.Context;
@@ -47,6 +48,8 @@ import org.nuxeo.labs.hyland.content.intelligence.service.discovery.HylandKDServ
         + " agentId => If empty, it is read from nuxeo.hyland.cic.discovery.default.agentId."
         + " conversationId is required and must be obtained from a previous call to"
         + " HylandKnowledgeDiscovery.startConversation."
+        + " contextObjectIdsJsonArrayStr is an optional stringified JSON array of the ids (Nuxeo document UUIDs, as"
+        + " sent to Content Intelligence) of the documents the answer must be restricted to (this message only)."
         + " dynamicFilterJsonStr is an optional stringified JSON object to narrow the search scope."
         + " You can also pass extra headers in extraHeadersJsonStr as a stringified JSON object."
         + " configName is the name of the XML configuration to use for authentication and baseUrl (if not passed, using"
@@ -67,6 +70,12 @@ public class HylandKDContinueConversationOp {
     @Param(name = "question", required = true)
     protected String question;
 
+    /**
+     * @since 2025.25
+     */
+    @Param(name = "contextObjectIdsJsonArrayStr", required = false)
+    protected String contextObjectIdsJsonArrayStr;
+
     @Param(name = "dynamicFilterJsonStr", required = false)
     protected String dynamicFilterJsonStr;
 
@@ -80,9 +89,10 @@ public class HylandKDContinueConversationOp {
     public Blob run() {
 
         Map<String, String> extraHeaders = ServicesUtils.jsonObjectStrToMap(extraHeadersJsonStr);
+        List<String> contextObjectIds = ServicesUtils.jsonArrayStrToList(contextObjectIdsJsonArrayStr);
 
         ServiceCallResult result = kdService.continueConversation(configName, agentId, conversationId,
-                question, dynamicFilterJsonStr, extraHeaders);
+                question, contextObjectIds, dynamicFilterJsonStr, extraHeaders);
 
         return Blobs.createJSONBlob(result.toJsonString());
     }

@@ -76,17 +76,13 @@ Javadoc (which lists `CIC_AGENTS_CLIENT_ID` and a `CIC_CONTENTLAKE_SOURCE_ID` th
   with the vars exported runs every live family: slow, and it consumes CIC quota.
 - **Green does not mean CIC was exercised.** Fully offline classes: `TestAutomationRegistration`,
   `TestCICEnrichmentEvent`, `TestCICEnrichmentEventIsolation`, `TestCICEnrichmentHelper`, `TestCICEnrichmentOpParams`,
-  `TestCICEnrichmentWorkSession`, `TestCICGetUIBundleConfigOp`, `TestHylandKDGetAnswerPolling`, `TestMiscAutomation`,
+  `TestCICEnrichmentWorkSession`, `TestCICGetUIBundleConfigOp`, `TestKDConversationOffline`, `TestMiscAutomation`,
   `TestMoreLogsTraces`, `TestPartialConfigOverride`, `TestServiceCallResult`, `TestServicesUtils`,
   `TestXMLContributions`. The other classes are live-gated, apart from trivial `testServiceIsDeployed`-style methods.
   No live test runs a `CIC.*` op on a real blob. The whole suite must stay green with no `CIC_*` var set.
-- **A skipped KD single-shot Q&A test is not a pass.** `TestHylandKDService.shouldAskQuestionAndGetAnswerWith{Helper,
-  LowLevelCall}` and `TestHylandKDOperations.shouldAskQuestionAndgetAnswer` `Assume`-skip when the final poll is a 200
-  with no answer, after logging it at WARN (see `target/surefire-reports/`). Observed: KD answers
-  `"responseCompleteness": "Error"` on that legacy flow (`POST /agent/agents/{id}/questions` +
-  `GET /qna/questions/{id}/answer`) while the Conversation API works with the same agent. `getAnswer()` stops polling
-  on that terminal `Error` (`TestHylandKDGetAnswerPolling`, offline). `CIC.KDAskQuestionForUI`
-  (the `cic-kd-ask-question*` buttons) uses the same flow. Both the helper test and the Operations test also pass
+- KD `contextObjectIds` restriction tests (`TestHylandKDService.shouldRestrictConversationToContextObjectIds`,
+  `TestHylandKDOperations.shouldAskQuestionForUIRestrictedToInputDocuments`) `Assume`-skip, after a WARN, when the
+  unrestricted question references no document (nothing to restrict to). The older conversation tests still pass
   WITHOUT asserting anything on a non-200.
 - `TestAutomationRegistration` classpath-scans the compiled `automation` package for `@Operation` classes (ID
   uniqueness + each ID resolves to its class + single category). Keep the scan, never a hardcoded list: it is what
@@ -103,8 +99,8 @@ Javadoc (which lists `CIC_AGENTS_CLIENT_ID` and a `CIC_CONTENTLAKE_SOURCE_ID` th
   any of them breaks existing `nuxeo.conf` files. Known traps:
   - KE mixes `nuxeo.hyland.cic.contextEnrichment.baseUrl` with `nuxeo.hyland.cic.enrichment.clientId`/`.clientSecret`;
   - DC mixes `nuxeo.hyland.cic.dataCuration.baseUrl`/`.auth.*` with `nuxeo.hyland.cic.datacuration.clientId`/`.clientSecret`;
-  - `nuxeo.hyland.cic.pullResultsMaxTries`/`.pullResultsSleepInterval` look global but are KE-only (DC and KD have
-    their own `datacuration.`/`discovery.` variants), as is `nuxeo.hyland.cic.enrichment.batchSize`;
+  - `nuxeo.hyland.cic.pullResultsMaxTries`/`.pullResultsSleepInterval` look global but are KE-only (DC has its own
+    `datacuration.` variants; KD has none since 2025.25), as is `nuxeo.hyland.cic.enrichment.batchSize`;
   - Java-only params (absent from the XML): `pullResults*`, `*.default.sourceId`, `discovery.default.agentId`,
     `enrichment.batchSize`.
 - Truly plugin-wide params: `nuxeo.hyland.cic.moreLogs`, `nuxeo.hyland.cic.http.connectTimeout` (30 s) and
@@ -132,6 +128,11 @@ Javadoc (which lists `CIC_AGENTS_CLIENT_ID` and a `CIC_CONTENTLAKE_SOURCE_ID` th
   (`parseResponseOrRaw`).
 - **KE is v2-only.** Do not reintroduce a v1 path or a v1/v2 switch. Actions use v2 lowerCamelCase names
   (`imageDescription`), tests included. The `instructionsV2JsonStr` param names stay (Studio chains use them).
+- **KD is Conversation-API-only.** KD deprecated the single-shot flow (`POST /agent/agents/{id}/questions` + polling
+  `GET /qna/questions/{id}/answer`); its service methods and `discovery.pullResults*` params were removed in 2025.25.
+  Do not reintroduce them: one new conversation per question is the replacement. `contextObjectIds` (start AND
+  continue) takes the raw Nuxeo UUIDs: KD finds nothing with its own `<source>__<uuid>` `documentId`, and rejects
+  `"contextObjectIds": null` with a 400, so `HylandKDServiceImpl.buildConversationPayload` omits it when empty.
 - `moreLogs` traces go through `ServicesUtils.logCICCall(...)` (the calls to CIC, wired for KE + `HylandKECurateOp`,
   logged as `DC`) or `logIfMoreLogs(...)` (polling steps, Work scheduling); both check the flag, so callers never
   guard them. Never a plain per-call `log.info`: `org.nuxeo` is at WARN in Nuxeo's default `log4j2.xml`, so it is
@@ -152,7 +153,12 @@ Javadoc (which lists `CIC_AGENTS_CLIENT_ID` and a `CIC_CONTENTLAKE_SOURCE_ID` th
 - UI-only ops have look-alike names, do not confuse them: `HylandKD.AvailableAgents` lists local `CICAgentAndConfig`
   docs (user session, READ ACLs) while `HylandKnowledgeDiscovery.getAllAgents` calls CIC; likewise
   `HylandAgents.AvailableAgenticAgents` vs `HylandAgents.getAllAgents` / `CIC.GetAllAgents`.
-- `CIC.KDAskQuestionForUI` must keep validating KD-returned ids with `UUID.fromString` before building its NXQL.
+- `CIC.KDAskQuestionForUI` (the `cic-kd-ask-question-with-selected` button) starts one KD conversation per question
+  with its input docs as `contextObjectIds`, and must keep validating KD-returned ids (canonical `UUID.fromString`
+  round trip, `extractReferencedDocIds`) before building its NXQL.
+- `HylandKnowledgeDiscovery.askQuestionAndGetAnswer` is a deprecation stub (`deprecatedSince = "2025.25"`): it keeps
+  its ID and params (all optional) and returns `responseCode` 410 with a migration message, never calling CIC. Do not
+  reconnect it.
 
 ### KE document ops (`automation/enrichment/CIC*Op`, base `AbstractCICEnrichmentOp`)
 

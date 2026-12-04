@@ -5,7 +5,7 @@
 Since its **2025.16** version this plugin **ships a full Web UI on top of the existing CIC automation operations.** Out of the box you get:
 
 - **Document action buttons** for the common Knowledge Enrichment calls (summarize, classify, extract entities, get metadata, image description, embeddings) — results stored in dedicated schemas/doctypes shipped with the plugin. Calls are asynchronous. An event is fired after succesful asynchronous calls.
-- **Knowledge Discovery dialogs**: an "Ask a Question" popup (single doc and multi-select) and a `cic-kd-conversation` chat panel with citations linked back to Nuxeo documents.
+- **Knowledge Discovery dialogs**: an "Ask a Question" popup restricted to the selected documents (multi-select) and a `cic-kd-conversation` chat panel with citations linked back to Nuxeo documents.
 - **Multi-document `CIC.*` ops** with batching, per-doc error markers, and inter-batch commits — safe for listeners, BAF, and bulk actions.
 - **Event fired** once an asynchronous call is done (single doc or list of documents)
 - **Easy to override** for you nown usage. There even is an **Admin "CIC UI Config" page** that lists every `cic-*` slot-content and generates ready-to-paste Studio override snippets (demo build/tests utility).
@@ -15,6 +15,7 @@ Since its **2025.16** version this plugin **ships a full Web UI on top of the ex
 > [!IMPORTANT]
 > * Low-Level operations are available at [docs/low-level/README.md](docs/low-level/README.md) and fully functional.
 > * ⚠️ **Knowledge Enrichment v2 only**: KE v1 has been removed by Hyland, and since 2025.23 the plugin no longer has any v1/v2 switch. The `useKEV2` parameter of `HylandKnowledgeEnrichment.Configure`, the `nuxeo.hyland.cic.enrichment.v2` configuration parameter and the `HylandKEService#setUseKEV2` / `getUseKEV2` Java methods are removed (a leftover `useKEV2` parameter or `nuxeo.conf` entry is simply ignored). Actions must use the v2 lowerCamelCase names (`imageDescription`, `textSummarization`, ...), not the v1 dash-based ones (`image-description`, `text-summarization`, ...).
+> * ⚠️ **Knowledge Discovery: Conversation API only** (since 2025.25). Knowledge Discovery deprecated its single-shot question API (send a question, then poll for the answer). `HylandKnowledgeDiscovery.askQuestionAndGetAnswer` is kept so existing chains still load, but it no longer calls CIC: it returns `responseCode` `410` with a migration message. Use `HylandKnowledgeDiscovery.startConversation`, which accepts the same `agentId`, `question` and `contextObjectIdsJsonArrayStr` parameters and returns the answer synchronously. The `HylandKDService#askQuestion` / `getAnswer` / `askQuestionAndGetAnswer` Java methods and the `nuxeo.hyland.cic.discovery.pullResultsMaxTries` / `.pullResultsSleepInterval` parameters are removed (a leftover `nuxeo.conf` entry is simply ignored). See [the low-level Discovery README](docs/low-level/README-Discovery.md).
 > * ⚠️ in dev. mode, if you need to override a `"default"` XML contribution, redeclare **all and every field** of the original for Hot Reload to work. See [Overriding an existing contribution](#overriding-an-existing-contribution).
 
 ## The Nuxeo Labs Content Intelligence Connector
@@ -31,7 +32,7 @@ The plugin connects [Nuxeo](https://www.hyland.com/solutions/products/nuxeo-plat
 > * Schemas, facets, etc. needed to store the results
 > * Layouts to display these results
 > 
-> All operation IDs were preserved from previous versions, so an existing Studio project that calls `HylandKnowledgeEnrichment.*`, `HylandKnowledgeDiscovery.*`, etc. keeps working as-is. If you already have buttons and UI, just disable the ones deployed by the plugin (see below, "Show / hide buttons per project").
+> All operation IDs were preserved from previous versions, so an existing Studio project that calls `HylandKnowledgeEnrichment.*`, `HylandKnowledgeDiscovery.*`, etc. keeps working as-is (except `HylandKnowledgeDiscovery.askQuestionAndGetAnswer`, which only returns a deprecation since 2025.25, see above). If you already have buttons and UI, just disable the ones deployed by the plugin (see below, "Show / hide buttons per project").
 >
 > Since 2025.25, all the operations are listed under a single **`CIC (Labs)`** category (Studio, Automation documentation). Only the category changed, the operation IDs did not.
 
@@ -65,7 +66,7 @@ For the full list of operations, parameters, JSON envelopes and Automation Scrip
 Since `2025.18` the plugin also ships:
 * **Schemas, facets and document types** to persist CIC results.
 * **Web UI buttons** wired to the operations: one click on a document fires the right CIC call, stores the result on the document and shows a success/error notification.
-* A **"Ask a question" dialog** that uses Knowledge Discovery on a single document or on a multi-selection, with citation back to the matched Nuxeo documents.
+* A **"Ask a question" dialog** that uses Knowledge Discovery on a multi-selection (the answer is restricted to the selected documents), with citation back to the matched Nuxeo documents.
 * Two **document types** (`CICAgentAndConfig` and `CICAgenticAgentAndConfig`) to declaratively register CIC agents inside the Nuxeo repository, so end users can pick them from a suggester.
 
 The rest of this README documents this UI level and how to customize it.
@@ -310,23 +311,27 @@ Visible on documents of type `File`, with a `file:content` blob, not version/pro
 | `cic-ke-textfile-named-entities` | `icons:view-list` | `CIC.GetNamedEntitiesFromText` | `CICNamedEntities` facet |
 | `cic-ke-textfile-embeddings` | `icons:fingerprint` | `CIC.GetTextEmbeddings` | configured embeddings xpath (see above) |
 
-### Knowledge Discovery — Ask a question
+### Knowledge Discovery — Ask a question about the selected documents
 
 | Slot-content name | Slot | Icon | Element |
 | --- | --- | --- | --- |
-| `cic-kd-ask-question` | `DOCUMENT_ACTIONS` | `icons:question-answer` | `<cic-kd-ask-question>` |
-| `cic-kd-ask-question-with-selected` | `RESULTS_SELECTION_ACTIONS` | `icons:question-answer` | `<cic-kd-ask-question-with-selected>` |
+| `cic-kd-ask-question-with-selected` | `RESULTS_SELECTION_ACTIONS` | `icons:speaker-notes` | `<cic-kd-ask-question-with-selected>` |
 
 The dialog lets the user:
 * pick an agent from the picker (the shared `<cic-agent-and-config-picker>`, populated by `HylandKD.AvailableAgents` — same picker used by the Conversation dialog);
-* type a question;
-* see the answer + the **Nuxeo documents** matching the agent's `objectReferences` (resolved via `CIC.KDAskQuestionForUI`, which extracts the trailing UUID and runs an NXQL `IN (...)` lookup).
+* type a question, **restricted to the selected documents**;
+* see the answer + the **Nuxeo documents** the agent referenced (resolved via `CIC.KDAskQuestionForUI`, which extracts the trailing UUID of each `documentReferences[].documentId` and runs an NXQL `IN (...)` lookup).
+
+> [!NOTE]
+> Since 2025.25, `CIC.KDAskQuestionForUI` starts a new Knowledge Discovery conversation for each question and sends the selected documents as `contextObjectIds`: Knowledge Discovery deprecated the single-shot question API it used before. Its output is unchanged (plus a `status` field).
+>
+> The single-document `cic-kd-ask-question` button was removed at the same time: it sent no document, so it duplicated the Conversation dialog below. If your Studio project overrides `cic-kd-ask-question` (or imports `cic-kd-ask-question.html`), remove that override and use `cic-kd-conversation`.
 
 ### Knowledge Discovery — Conversation
 
 | Slot-content name | Slot | Icon | Element |
 | --- | --- | --- | --- |
-| `cic-kd-conversation` | `DOCUMENT_ACTIONS` | `icons:forum` | `<cic-kd-conversation>` |
+| `cic-kd-conversation` | `DOCUMENT_ACTIONS` | `icons:question-answer` | `<cic-kd-conversation>` |
 
 The dialog lets the user have a multi-turn conversation with a Knowledge Discovery agent:
 * pick an agent from the picker (populated by `HylandKD.AvailableAgents`);
@@ -528,12 +533,12 @@ If your Nuxeo App only needs Knowledge Enrichment and not Knowledge Discovery (o
 1. Open `nuxeo-labs-content-intelligence-connector-bundle.html` (in this repo) and copy the `<nuxeo-slot-content>` entries you want to tune into your Studio project under your **Designer > Resources > YOUR-PROJECT-ID-custom-bundle.html**.
 2. Keep the **same `name` and `slot`**, then add the `disabled` attribute (or change anything else, e.g. `order`, `icon`, `operation`...).
 
-For example, to **hide** the "Ask a question" button on documents:
+For example, to **hide** the "Conversation" button on documents:
 
 ```html
-<nuxeo-slot-content name="cic-kd-ask-question" slot="DOCUMENT_ACTIONS" order="1" disabled>
+<nuxeo-slot-content name="cic-kd-conversation" slot="DOCUMENT_ACTIONS" order="-20" disabled>
   <template>
-    <cic-kd-ask-question icon="icons:question-answer"></cic-kd-ask-question>
+    <cic-kd-conversation icon="icons:question-answer" label="label.ui.cic.kd-conversation"></cic-kd-conversation>
   </template>
 </nuxeo-slot-content>
 ```

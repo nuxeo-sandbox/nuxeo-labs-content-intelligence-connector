@@ -18,6 +18,7 @@
  */
 package org.nuxeo.labs.hyland.content.intelligence.automation.discovery;
 
+import java.util.List;
 import java.util.Map;
 
 import org.nuxeo.ecm.automation.core.annotations.Context;
@@ -34,7 +35,8 @@ import org.nuxeo.labs.hyland.content.intelligence.service.discovery.HylandKDServ
 /**
  * Start a new conversation with a Knowledge Discovery agent. Sends the initial question and returns
  * both the conversation metadata (with conversationId) and the first message (question + answer).
- * Unlike single-shot questions, the answer is returned synchronously (no polling).
+ * The answer is returned synchronously (no polling). Starting a new conversation per question replaces the
+ * deprecated single-shot {@code HylandKnowledgeDiscovery.askQuestionAndGetAnswer}.
  *
  * @since 2025
  */
@@ -46,6 +48,8 @@ import org.nuxeo.labs.hyland.content.intelligence.service.discovery.HylandKDServ
         + " The result will have a 'responseCode' property that you should check (must be 200),"
         + " and the returned result is in the 'response' property."
         + " agentId => If empty, it is read from nuxeo.hyland.cic.discovery.default.agentId."
+        + " contextObjectIdsJsonArrayStr is an optional stringified JSON array of the ids (Nuxeo document UUIDs, as"
+        + " sent to Content Intelligence) of the documents the answer must be restricted to."
         + " dynamicFilterJsonStr is an optional stringified JSON object to narrow the search scope."
         + " You can also pass extra headers in extraHeadersJsonStr as a stringified JSON object."
         + " configName is the name of the XML configuration to use for authentication and baseUrl (if not passed, using"
@@ -63,6 +67,12 @@ public class HylandKDStartConversationOp {
     @Param(name = "question", required = true)
     protected String question;
 
+    /**
+     * @since 2025.25
+     */
+    @Param(name = "contextObjectIdsJsonArrayStr", required = false)
+    protected String contextObjectIdsJsonArrayStr;
+
     @Param(name = "dynamicFilterJsonStr", required = false)
     protected String dynamicFilterJsonStr;
 
@@ -76,8 +86,9 @@ public class HylandKDStartConversationOp {
     public Blob run() {
 
         Map<String, String> extraHeaders = ServicesUtils.jsonObjectStrToMap(extraHeadersJsonStr);
+        List<String> contextObjectIds = ServicesUtils.jsonArrayStrToList(contextObjectIdsJsonArrayStr);
 
-        ServiceCallResult result = kdService.startConversation(configName, agentId, question,
+        ServiceCallResult result = kdService.startConversation(configName, agentId, question, contextObjectIds,
                 dynamicFilterJsonStr, extraHeaders);
 
         return Blobs.createJSONBlob(result.toJsonString());

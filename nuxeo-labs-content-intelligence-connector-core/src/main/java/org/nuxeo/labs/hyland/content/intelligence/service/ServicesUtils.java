@@ -20,13 +20,16 @@ package org.nuxeo.labs.hyland.content.intelligence.service;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.json.JSONArray;
 import org.json.JSONObject;
 import org.nuxeo.labs.hyland.content.intelligence.service.enrichment.HylandKEServiceImpl;
 import org.nuxeo.runtime.api.Framework;
@@ -68,6 +71,31 @@ public class ServicesUtils {
 
         return map;
 
+    }
+
+    /**
+     * Converts a stringified JSON array (typically a {@code contextObjectIdsJsonArrayStr} operation parameter) to
+     * a list of strings. Returns null if {@code jsonArrayStr} is null or blank. Blank entries are skipped, and
+     * non-string entries are converted with {@code toString()}.
+     *
+     * @since 2025.25
+     */
+    public static List<String> jsonArrayStrToList(String jsonArrayStr) {
+
+        if (StringUtils.isBlank(jsonArrayStr)) {
+            return null;
+        }
+
+        JSONArray array = new JSONArray(jsonArrayStr);
+        List<String> list = new ArrayList<>();
+        for (int i = 0; i < array.length(); i++) {
+            String value = array.isNull(i) ? null : array.get(i).toString();
+            if (StringUtils.isNotBlank(value)) {
+                list.add(value);
+            }
+        }
+
+        return list;
     }
 
     /**

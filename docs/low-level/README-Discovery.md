@@ -7,8 +7,11 @@ This part of the plugin connects a [Nuxeo](https://www.hyland.com/solutions/prod
 
 It provides two kinds of operations handling the calls to the service (see details for each operation below):
 
-* For ease of use, High-level operations (`HylandKnowledgeDiscovery.getAllAgents`, `HylandKnowledgeDiscovery.askQuestionAndGetAnswer`, and the Conversation operations) that perform all the different individual calls required to get the answer from the service. No need to know the exact endpoints and JSON payload, etc.
+* For ease of use, High-level operations (`HylandKnowledgeDiscovery.getAllAgents` and the Conversation operations) that perform all the different individual calls required to get the answer from the service. No need to know the exact endpoints and JSON payload, etc.
 * A low-level operation, `HylandKnowledgeDiscovery.Invoke`, that calls the service and returns the JSON response without adding any logic. This is for flexibility: When/if Hyland Content Intelligence adds new endpoints, and/or adds/changes endpoint expected payload, no need to wait for a new version of the plugin, just modify the caller (in most of our usages, Nuxeo Studio project and JavaScript Automation).
+
+> [!WARNING]
+> Since 2025.25, `HylandKnowledgeDiscovery.askQuestionAndGetAnswer` is **deprecated** and no longer calls the service: Knowledge Discovery deprecated its single-shot question API (`POST /agent/agents/{agentId}/questions`, then polling `GET /qna/questions/{questionId}/answer`). Use `HylandKnowledgeDiscovery.startConversation` instead, see [below](#hylandknowledgediscoveryaskquestionandgetanswer-deprecated).
 
 > [!NOTE]
 >In all cases, the plugin handles authentication, you never need to handle it (see below).
@@ -104,12 +107,8 @@ The following are not part of the configurable service:
 * `nuxeo.hyland.cic.discovery.default.sourceId`: The source ID to use when none is passed as a parameter
 * `nuxeo.hyland.cic.discovery.default.agentId`: The Agent ID to use when none is passed as a parameter
 
-Other parameters are used to tune the behavior:
-* Somae calls to Kn owledge Discovery require to poll and check if a result is ready (typically, get the answer to a questionà). The following parameters are used in a loop, where if the service does not return a "success" HTTP Code, the thread sleeps a certain time then tries again, until a certain number of tries:
-  * `nuxeo.hyland.cic.discovery.pullResultsMaxTries`, an interger max number of tries. Default value is `25`.
-  * `nuxeo.hyland.cic.discovery.pullResultsSleepInterval`: an integer, the sleep value in milliseconds. Default value is 5000
-  
-  So, with these default values, the code will try maximum 10 times and it will take about 30s max.
+> [!NOTE]
+> `nuxeo.hyland.cic.discovery.pullResultsMaxTries` and `nuxeo.hyland.cic.discovery.pullResultsSleepInterval` were removed in 2025.25, with the polling of the deprecated single-shot question API: the Conversation API answers synchronously. A leftover `nuxeo.conf` entry is simply ignored.
 
 #### XML Contribution
 
@@ -182,10 +181,10 @@ The service returns a token valid a certain time: The plugin handles this timeou
 > Check in CIC Discovery documentation the type of files accepted by the service (pdf, ...), and convert if needed
 > See [JS Automation Examples](./README-Discovery-JS-Automation-Examples.md))
 
-### Single-Shot Operations
+### Agents and low-level Operations
 * `HylandKnowledgeDiscovery.getAllAgents`
-* `HylandKnowledgeDiscovery.askQuestionAndGetAnswer`
 * `HylandKnowledgeDiscovery.Invoke`
+* `HylandKnowledgeDiscovery.askQuestionAndGetAnswer`: **deprecated**, see below
 
 ### Conversation Operations
 * `HylandKnowledgeDiscovery.startConversation`
@@ -245,35 +244,32 @@ The returned JSON is something like:
 }
 ```
 
-### `HylandKnowledgeDiscovery.askQuestionAndGetAnswer`
+### `HylandKnowledgeDiscovery.askQuestionAndGetAnswer` (deprecated)
 
-A high level operation that sends a question, waits for the answer, then returns it.
+> [!WARNING]
+> **Deprecated since 2025.25.** Knowledge Discovery deprecated the single-shot question API this operation used (send the question, then poll for the answer) in favor of its Conversation API. The operation is kept, with its ID and parameters (all optional now), so that existing chains and scripts still load, but **it no longer calls the service**: it always returns
 
-* Input: `void`
-* Output: `Blob`, a JSON blob
-* Parameters
-  * `question`: String required. The question to ask the agent. If not passed, agentId is read from `nuxeo.hyland.cic.discovery.default.agentId`.
-  * `agentId`: String, optional. The ID of the agent to ask the question. If not passed, the plugin uses the value of `nuxeo.hyland.cic.discovery.default.agentId`
-  * `contextObjectIdsJsonArrayStr`: String, optional.  A stringified JSON Array of Document UUIDs which were sent to the service previously, and will be used for the context of the question.
-  * `extraPayloadJsonStr`: String, optional. A JSON object as string, with extra parameters for the service. Check the Knowledge Discovery docmentation. This parameter is also useful in case the service adds more tuning in the misc. calls => no need to wait for a plugin update, just change your payload.
-  * `extraHeadersJsonStr`: String optional. A JSON object as string, with more headers than the one sent byt the plugin, allowing for extra tuning if needed
-  * `configName`: String, optional. The name of the XML contribution to use for baseUrl, clientId, etc. If not passed, the plugin uses `"default"`.
+```
+{
+  "responseCode": 410,
+  "responseMessage": "HylandKnowledgeDiscovery.askQuestionAndGetAnswer is deprecated and no longer calls Knowledge Discovery, ...",
+  "response": {}
+}
+```
 
-The plugin sends the question (and the optional `contextObjectIds`) to the service and wait for the answer. This means, with current implementation of the Discovery Service, the plugin _pulls_ the answer. It does it max `nuxeo.hyland.cic.discovery.pullResultsMaxTries` time, and sleeps `nuxeo.hyland.cic.discovery.pullResultsSleepInterval` milliseconds between 2 tries. It stops earlier when the service reports an error, either a failed call (other than the `404` returned while the answer is not ready) or a response with `"responseCompleteness": "Error"`. No error is thrown in case of timeout or failure, the plugin just return the latest response from the service.
+#### Migrating to `HylandKnowledgeDiscovery.startConversation`
 
-
-#### Example:
+Starting a new conversation for each question gives the same one-shot behavior, synchronously (no polling). The `agentId`, `question` and `contextObjectIdsJsonArrayStr` parameters are the same. In the result, the answer moves from `response.answer` to `response.message.answer`, and the referenced documents from `response.objectReferences[].objectId` to `response.message.documentReferences[].documentId`. `responseCompleteness: "Complete"` becomes `message.status: "Answered"` (other values: `Blocked`, `Error`, `Submitted`, `Unspecified`).
 
 ```javascript
-// In this example, the input is documents, we receive a list of documents, that were already
-// sent to CIC and we want to use them as context for the question.
+// The input is a list of documents previously sent to CIC: the answer is restricted to them.
 // input type: documents
 // output type: blob
 function run(input, params) {
 
-  var objKeys, result;
+  var objKeys, result, json, i;
 
-  // Create the array of object Ids
+  // The ids are the Nuxeo document UUIDs, as sent to CIC
   objKeys = [];
   if(input && input.length) {
     for(i = 0; i < input.length; i++) {
@@ -281,36 +277,19 @@ function run(input, params) {
     }
   }
 
-  // No custom agent ID (using nuxeo.hyland.cic.discovery.default.agentId), no extraJsonPayload no extraheaders
-  result = HylandKnowledgeDiscovery.askQuestionAndGetAnswer(
+  // No agentId: using nuxeo.hyland.cic.discovery.default.agentId
+  result = HylandKnowledgeDiscovery.startConversation(
     null, {
       "question": "How many contracts are in EMEA for the ACME company?",
-      "contextObjectIdsJsonArrayStr": objKeys
+      "contextObjectIdsJsonArrayStr": JSON.stringify(objKeys)
     }
   );
-  var jsonStr = result.getString();
-  var json = JSON.parse(jsonStr);
-
-  Console.log(JSON.stringify(json, null, 2));
+  json = JSON.parse(result.getString());
+  if(json.responseCode === 200 && json.response.message.status === "Answered") {
+    Console.log(json.response.message.answer);
+  }
 
   return result;
-
-}
-```
-
-The returned JSON is something like:
-
-```
-{
-  "responseCode": 200,
-  "responseMessage": "OK",
-  "response": {
-    "responseCompleteness": "Complete",
-    "question": "How many contracts are in EMEA for the ACME company?",
-    "answer": "\n\nThere is only one document about ACME in EMEA, which is document [3].",
-     "objectReferences": [ an array of references, document [3] is in there ],
-    //. . . more properties . . .
-  },
 }
 ```
 
@@ -333,22 +312,26 @@ The operation calls the endpoint service and returns the raw result. You have to
 
 This operation allows for maximum flexibility, to adapt to the service in case new API is added, the API for an endpoint changes, its payload or headers change, etc.: No need to wait for the plugin to be updated.
 
-See the example of asking a question and getting an answer using `HylandKnowledgeDiscovery.Invoke` in the [JS Automation Examples](./README-Discovery-JS-Automation-Examples.md) file.
+See the example of starting a conversation using `HylandKnowledgeDiscovery.Invoke` in the [JS Automation Examples](./README-Discovery-JS-Automation-Examples.md) file.
 
 <br>
 
 ### `HylandKnowledgeDiscovery.startConversation`
 
-A high level operation that starts a new conversation with a Knowledge Discovery agent. Unlike `askQuestionAndGetAnswer` (which is a single-shot question requiring polling), the conversation API returns the answer synchronously in the same response. The returned `conversationId` can then be used to ask follow-up questions that retain context from previous messages.
+A high level operation that starts a new conversation with a Knowledge Discovery agent. The answer is returned synchronously in the same response (no polling). The returned `conversationId` can then be used to ask follow-up questions that retain context from previous messages. Starting a new conversation per question is also the replacement for the deprecated single-shot `askQuestionAndGetAnswer`.
 
 * Input: `void`
 * Output: `Blob`, a JSON blob
 * Parameters
   * `question`: String, required. The initial question to ask the agent.
   * `agentId`: String, optional. The ID of the agent to converse with. If not passed, the plugin uses the value of `nuxeo.hyland.cic.discovery.default.agentId`.
+  * `contextObjectIdsJsonArrayStr`: String, optional (since 2025.25). A stringified JSON array of the ids of the documents the answer must be restricted to: the **Nuxeo document UUIDs**, as sent to CIC (not the `<source>__<uuid>` `documentId` returned in `documentReferences`: Knowledge Discovery finds nothing with it). Empty or not passed means no restriction.
   * `dynamicFilterJsonStr`: String, optional. A JSON object as string, containing a dynamic filter to narrow the search scope. The filter must match the agent's `dynamicFilterTemplate` configuration (see CIC Discovery documentation).
   * `extraHeadersJsonStr`: String, optional. A JSON object as string, with more headers than the one sent by the plugin, allowing for extra tuning if needed.
   * `configName`: String, optional. The name of the XML contribution to use for baseUrl, clientId, etc. If not passed, the plugin uses `"default"`.
+
+> [!TIP]
+> If you call the endpoint yourself with `HylandKnowledgeDiscovery.Invoke`, do not send `"contextObjectIds": null` (as some CIC examples do): Knowledge Discovery rejects it with a `400` ("The ContextObjectIds field is required"). Omit the field, or send an empty array.
 
 The returned JSON is something like:
 
@@ -390,6 +373,7 @@ A high level operation that continues an existing conversation by sending a foll
   * `conversationId`: String, required. The ID of the conversation to continue, as returned by `HylandKnowledgeDiscovery.startConversation`.
   * `question`: String, required. The follow-up question to ask.
   * `agentId`: String, optional. The ID of the agent. If not passed, the plugin uses the value of `nuxeo.hyland.cic.discovery.default.agentId`.
+  * `contextObjectIdsJsonArrayStr`: String, optional (since 2025.25). Same as for `startConversation`, applies to this message only.
   * `dynamicFilterJsonStr`: String, optional. A JSON object as string, containing a dynamic filter to narrow the search scope for this specific message.
   * `extraHeadersJsonStr`: String, optional. A JSON object as string, with more headers than the one sent by the plugin, allowing for extra tuning if needed.
   * `configName`: String, optional. The name of the XML contribution to use for baseUrl, clientId, etc. If not passed, the plugin uses `"default"`.

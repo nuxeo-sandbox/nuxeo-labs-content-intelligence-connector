@@ -75,47 +75,12 @@ public interface HylandKDService {
      */
     public ServiceCallResult getAllAgents(String configName, Map<String, String> extraHeaders);
 
-    /**
-     * Only question is required:
-     * - agentId can be read from configiration
-     * - contextObjectIds can be empty (or null)
-     * - extraJsonPayload can be empty (or null), will be added to the payload.
-     * It can contains "question" and "contextObjectIds" that will overrid the one passed as parameters.
-     * - Extraheaders: Will override any header previously set. Can be empty/null
-     * Returns the JSON result from the service. If succesfull (response code 202, "Accepted"), the result will have the
-     * questionId and the answer cna then be pulled.
-     * configName is the contribution to read for authentication and misc. If null or "", we use "default"
-     *
-     * @paral extraJsonPayload
-     * @since 2023
+    /*
+     * The single-shot flow (askQuestion, getAnswer, askQuestionAndGetAnswer: POST /agent/agents/{id}/questions
+     * then polling GET /qna/questions/{id}/answer) was removed in 2025.25: Knowledge Discovery deprecated it in
+     * favor of the Conversation API. Starting a new conversation per question gives the same one-shot behavior,
+     * synchronously, and still accepts contextObjectIds.
      */
-    public ServiceCallResult askQuestion(String configName, String agentId, String question,
-            List<String> contextObjectIds, String extraPayloadJsonStr, Map<String, String> extraHeaders);
-
-    /**
-     * Pull the result. This can take teim, implementation should details the number of tries, the timeout, etc.
-     * <br>
-     * configName is the contribution to read for authentication and misc. If null or "", we use "default" (contributed
-     * by the plugin and using config. parameters)
-     *
-     * @since 2023
-     */
-    public ServiceCallResult getAnswer(String configName, String questionId, Map<String, String> extraHeaders);
-
-    /**
-     * Only question is required:
-     * - agentId can be read from configuration
-     * - contextObjectIds can be empty (or null)
-     * - Extraheaders: Will override any header previously set. Can be empty/null
-     * <br>
-     * configName is the contribution to read for authentication and misc. If null or "", we use "default" (contributed
-     * by the plugin and using config. parameters)
-     *
-     * @return the response from the service
-     * @since 2023
-     */
-    public ServiceCallResult askQuestionAndGetAnswer(String configName, String agentId, String question,
-            List<String> contextObjectIds, String extraPayloadJsonStr, Map<String, String> extraHeaders);
 
     /**
      *
@@ -138,20 +103,51 @@ public interface HylandKDService {
     /**
      * Start a new conversation with an agent. Sends the initial question and returns both the
      * conversation metadata (including the conversationId) and the first message (question + answer).
-     * Unlike single-shot questions, this endpoint returns the answer synchronously (no polling required).
+     * The answer is returned synchronously (no polling required).
+     * <br>
+     * Same as {@link #startConversation(String, String, String, List, String, Map)} with no
+     * {@code contextObjectIds}.
+     *
+     * @since 2025
+     */
+    public default ServiceCallResult startConversation(String configName, String agentId, String question,
+            String dynamicFilterJsonStr, Map<String, String> extraHeaders) {
+        return startConversation(configName, agentId, question, null, dynamicFilterJsonStr, extraHeaders);
+    }
+
+    /**
+     * Start a new conversation with an agent. Sends the initial question and returns both the
+     * conversation metadata (including the conversationId) and the first message (question + answer).
+     * The answer is returned synchronously (no polling required). Starting a new conversation per question is
+     * the replacement for the removed single-shot question flow.
      * <br>
      * configName is the contribution to read for authentication and misc. If null or "", we use "default".
      *
      * @param configName the configuration contribution name
      * @param agentId the agent to converse with. If blank, uses the default agentId from configuration.
      * @param question the initial question to ask
+     * @param contextObjectIds optional ids of the documents the answer must be restricted to: the Nuxeo document
+     *            UUIDs as sent to Content Intelligence (not the {@code <source>__<uuid>} documentId returned in the
+     *            references). Null or empty means no restriction.
      * @param dynamicFilterJsonStr optional JSON string for dynamic filter (can be null/blank)
      * @param extraHeaders optional extra headers to override defaults (can be null)
      * @return the result containing { conversation: { id, lastModified }, message: { id, answer, ... } }
-     * @since 2025
+     * @since 2025.25
      */
     public ServiceCallResult startConversation(String configName, String agentId, String question,
-            String dynamicFilterJsonStr, Map<String, String> extraHeaders);
+            List<String> contextObjectIds, String dynamicFilterJsonStr, Map<String, String> extraHeaders);
+
+    /**
+     * Same as {@link #continueConversation(String, String, String, String, List, String, Map)} with no
+     * {@code contextObjectIds}.
+     *
+     * @since 2025
+     */
+    public default ServiceCallResult continueConversation(String configName, String agentId, String conversationId,
+            String question, String dynamicFilterJsonStr, Map<String, String> extraHeaders) {
+        return continueConversation(configName, agentId, conversationId, question, null, dynamicFilterJsonStr,
+                extraHeaders);
+    }
 
     /**
      * Continue an existing conversation by sending a follow-up question. The agent uses previous messages
@@ -163,13 +159,16 @@ public interface HylandKDService {
      * @param agentId the agent to converse with. If blank, uses the default agentId from configuration.
      * @param conversationId the conversation to continue
      * @param question the follow-up question to ask
+     * @param contextObjectIds optional ids of the documents the answer must be restricted to, see
+     *            {@link #startConversation(String, String, String, List, String, Map)}. Applies to this message only.
      * @param dynamicFilterJsonStr optional JSON string for dynamic filter (can be null/blank)
      * @param extraHeaders optional extra headers to override defaults (can be null)
      * @return the result containing { id, answer, question, documentReferences, status, ... }
-     * @since 2025
+     * @since 2025.25
      */
     public ServiceCallResult continueConversation(String configName, String agentId, String conversationId,
-            String question, String dynamicFilterJsonStr, Map<String, String> extraHeaders);
+            String question, List<String> contextObjectIds, String dynamicFilterJsonStr,
+            Map<String, String> extraHeaders);
 
     /**
      * Submit feedback (Good, Bad, or Retry) for a specific message in a conversation.

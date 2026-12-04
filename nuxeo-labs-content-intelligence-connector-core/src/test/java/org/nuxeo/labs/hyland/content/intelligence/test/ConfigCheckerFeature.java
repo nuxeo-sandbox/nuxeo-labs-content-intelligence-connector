@@ -210,6 +210,41 @@ public class ConfigCheckerFeature implements RunnerFeature {
         return value;
     }
 
+    /**
+     * Knowledge Discovery documents that a (synchronous) conversation call can take up to 480 seconds, while the
+     * plugin's default read timeout is 120 seconds: observed live, a conversation test failing with a
+     * {@code SocketTimeoutException} after 120 s although the same call answers in 20 s most of the time.
+     *
+     * @since 2025.25
+     */
+    public static final int KD_CONVERSATION_READ_TIMEOUT_MS = 480_000;
+
+    /**
+     * Raises {@link CICServiceConstants#HTTP_READ_TIMEOUT_PARAM} to {@link #KD_CONVERSATION_READ_TIMEOUT_MS} for the
+     * Knowledge Discovery conversation tests, unless it is explicitly set. The parameter is read on every call.
+     *
+     * @return the previous value of the system property, to give to {@link #restoreReadTimeout(String)}
+     * @since 2025.25
+     */
+    public static String raiseReadTimeoutForKDConversations() {
+        String previous = System.getProperty(CICServiceConstants.HTTP_READ_TIMEOUT_PARAM);
+        if (StringUtils.isBlank(previous)) {
+            System.setProperty(CICServiceConstants.HTTP_READ_TIMEOUT_PARAM, "" + KD_CONVERSATION_READ_TIMEOUT_MS);
+        }
+        return previous;
+    }
+
+    /**
+     * @since 2025.25
+     */
+    public static void restoreReadTimeout(String previous) {
+        if (previous == null) {
+            System.clearProperty(CICServiceConstants.HTTP_READ_TIMEOUT_PARAM);
+        } else {
+            System.setProperty(CICServiceConstants.HTTP_READ_TIMEOUT_PARAM, previous);
+        }
+    }
+
     @Override
     public void initialize(FeaturesRunner runner) throws Exception {
 
