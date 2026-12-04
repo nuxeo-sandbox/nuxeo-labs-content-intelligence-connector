@@ -26,7 +26,9 @@ import static org.junit.Assert.assertTrue;
 
 import java.io.File;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 import jakarta.inject.Inject;
 
@@ -155,8 +157,12 @@ public class TestHylandKEEnrichOp {
 
         JSONObject instructions = new JSONObject();
         JSONObject descriptionInstructions = new JSONObject();
-        descriptionInstructions.put("requirement",
-                "Always end the description with the exact words '(Done for unit test)'");
+        /*
+         * A language request rather than "end the description with the exact words '...'": asking the model to output
+         * literal text is sometimes rejected by KE's Prompt Attack guardrail (GuardrailViolation), and the test then
+         * passed while checking nothing.
+         */
+        descriptionInstructions.put("requirement", "Write the description in French.");
         instructions.put("imageDescription", descriptionInstructions);
         JSONObject classificationInstructions = new JSONObject();
         classificationInstructions.put("requirement",
@@ -183,22 +189,36 @@ public class TestHylandKEEnrichOp {
         JSONObject theResult = results.getJSONObject(0);
 
         // ==========> Description
+        // Mandatory success: a rejected instruction used to make the test pass while asserting nothing.
         JSONObject descriptionJson = theResult.getJSONObject("imageDescription");
-        if (descriptionJson.getBoolean("isSuccess")) {
-            String description = descriptionJson.getString("result");
-            // We should have at least "Mickey"
-            assertTrue(description.toLowerCase().indexOf("mickey") > -1);
-
-            // Instructions followed
-            assertTrue(description.indexOf("(Done for unit test)") > -1);
-        }
+        assertTrue("imageDescription failed: " + descriptionJson.opt("error"), descriptionJson.getBoolean("isSuccess"));
+        String description = descriptionJson.getString("result");
+        // We should have at least "Mickey"
+        assertTrue(description, description.toLowerCase().indexOf("mickey") > -1);
+        // Instructions followed
+        assertTrue("Not in French: " + description, looksFrench(description));
 
         // ==========> Classification
         JSONObject classificationJson = theResult.getJSONObject("imageClassification");
-        if (classificationJson.getBoolean("isSuccess")) {
-            String classification = classificationJson.getString("result");
-            assertEquals("special", classification.toLowerCase());
+        assertTrue("imageClassification failed: " + classificationJson.opt("error"),
+                classificationJson.getBoolean("isSuccess"));
+        String classification = classificationJson.getString("result");
+        assertEquals("special", classification.toLowerCase());
+    }
+
+    /**
+     * Crude language check, enough to tell a French text from an English one: at least 3 distinct common French
+     * function words.
+     */
+    protected static boolean looksFrench(String text) {
+        var markers = Set.of("le", "la", "les", "un", "une", "des", "du", "et", "est", "avec", "dans", "sur");
+        Set<String> found = new HashSet<>();
+        for (String word : text.toLowerCase().split("[^\\p{L}]+")) {
+            if (markers.contains(word)) {
+                found.add(word);
+            }
         }
+        return found.size() >= 3;
     }
 
     @Test

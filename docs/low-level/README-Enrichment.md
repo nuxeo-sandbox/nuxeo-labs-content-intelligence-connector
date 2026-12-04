@@ -204,8 +204,9 @@ Knowledge Enrichment V2 accepts an "instructions" field along with every action 
 
 * It must be passed in the `"instructionsV2JsonStr"` parameter of the operations declaring this parameter
 * It is an object of objects, one per action
+* Each action's object must be flat, with string (or `null`) values: a nested object, an array, a number or a boolean makes Knowledge Enrichment fail this action with a `ValidationError`
 
-For example, when requesting `textClassification` and `textSummarization`, then `instructionsJsonStr` could be:
+For example, when requesting `textClassification` and `textSummarization`, then `instructionsV2JsonStr` could be:
 
 ```
 {
@@ -213,7 +214,7 @@ For example, when requesting `textClassification` and `textSummarization`, then 
     "context": "legal documents",
     . . . more instructions . . .
   },
-  "textSummarization: {
+  "textSummarization": {
     "tone": "professional",
     . . . more instructions . . .
   }

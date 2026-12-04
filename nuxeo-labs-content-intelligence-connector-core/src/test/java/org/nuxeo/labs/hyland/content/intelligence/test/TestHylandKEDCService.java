@@ -32,7 +32,6 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.Assume;
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.nuxeo.common.utils.FileUtils;
@@ -223,14 +222,16 @@ public class TestHylandKEDCService {
         assertTrue(description.toLowerCase().indexOf("mickey") > -1);
     }
 
-    @Ignore
+    /**
+     * Knowledge Enrichment v2 accepts an optional {@code instructions} object on every text and image action,
+     * {@code imageDescription} included (only the embeddings actions do not). It must be a flat object with string
+     * (or {@code null}) values, otherwise the action fails with a {@code ValidationError}.
+     * <p>
+     * The instruction is deliberately a plain descriptive focus: wording asking the model to output literal text is
+     * sometimes rejected by KE's Prompt Attack guardrail (GuardrailViolation).
+     */
     @Test
     public void shouldGetImageDescriptionWithInstructions() throws Exception {
-
-        // WARNING as of JAN 2026, "instructions can only be used with text/imageClassification
-        // and text/ImageMetadata, but I don't get how it changes/tunes the result...
-        // So this test is @Ignore, just written so it's ready once "instrucitons" are available
-        // for imageDescription too :-)
 
         Assume.assumeTrue("No configuration parameters set => ignoring the test",
                 ConfigCheckerFeature.hasEnrichmentClientInfo());
@@ -238,24 +239,29 @@ public class TestHylandKEDCService {
         JSONObject extraPayload = new JSONObject();
         JSONObject instructions = new JSONObject();
         JSONObject imageDescInstructions = new JSONObject();
-        imageDescInstructions.put("focus",
-                "Check only for Mickey cartoon character. Answer either \"Mickey is in the image\" or \"Mickey is not"
-                        + " in the image\".");
+        imageDescInstructions.put("focus", "The cartoon characters visible in the image.");
         instructions.put("imageDescription", imageDescInstructions);
         extraPayload.put("instructions", instructions);
 
         File f = FileUtils.getResourceFileFromContext(TEST_IMAGE_PATH);
         ServiceCallResult result = hylandKEService.enrich(null, f, TEST_IMAGE_MIMETYPE, List.of("imageDescription"),
                 null, null, extraPayload.toString());
-        // Don't check all with several assertEtc., it is done in another test
+        assertNotNull(result);
+        assertTrue(result.callResponseOK());
+
         JSONObject responseJson = result.getResponseAsJSONObject();
+        assertNotNull(responseJson);
+        assertEquals("SUCCESS", responseJson.getString("status"));
+
         JSONArray results = responseJson.getJSONArray("results");
         JSONObject theResult = results.getJSONObject(0);
         JSONObject descriptionJson = theResult.getJSONObject("imageDescription");
+        // A rejected "instructions" object makes the action fail: show KE's error rather than a bare false.
+        assertTrue("imageDescription failed: " + descriptionJson.opt("error"), descriptionJson.getBoolean("isSuccess"));
+
         String description = descriptionJson.getString("result");
-
-        assertNotNull(description);
-
+        // We should have at least "Mickey"
+        assertTrue(description, description.toLowerCase().indexOf("mickey") > -1);
     }
 
     @Test
