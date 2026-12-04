@@ -9,6 +9,7 @@
 <component name="org.nuxeo.labs.hyland.content.intelligence.test.partialoverride" version="1.0">
 
 	<require>org.nuxeo.labs.hyland.content.intelligence.HylandKEService</require>
+	<require>org.nuxeo.labs.hyland.content.intelligence.HylandKDService</require>
 
 	<extension
 		target="org.nuxeo.labs.hyland.content.intelligence.HylandKEService"
@@ -31,6 +32,16 @@
 			<tokenScope></tokenScope>
 			<pictureRenditionName>Medium</pictureRenditionName>
 		</knowledgeEnrichment>
+	</extension>
+
+	<!-- Knowledge Discovery: only switching the Hxp-App header, e.g. for an ECE-powered KD (2025.25). -->
+	<extension
+		target="org.nuxeo.labs.hyland.content.intelligence.HylandKDService"
+		point="knowledgeDiscovery">
+		<knowledgeDiscovery>
+			<name>default</name>
+			<hxpApp>cin-ece-kd</hxpApp>
+		</knowledgeDiscovery>
 	</extension>
 
 </component>

@@ -25,6 +25,7 @@ import static org.junit.Assert.fail;
 
 import java.util.List;
 
+import org.apache.commons.lang3.StringUtils;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.nuxeo.ecm.core.api.NuxeoException;
@@ -32,6 +33,8 @@ import org.nuxeo.ecm.platform.test.PlatformFeature;
 import org.nuxeo.labs.hyland.content.intelligence.authentication.AuthenticationTokenEnrichment;
 import org.nuxeo.labs.hyland.content.intelligence.authentication.AuthenticationTokenParams;
 import org.nuxeo.labs.hyland.content.intelligence.service.CICServiceConstants;
+import org.nuxeo.labs.hyland.content.intelligence.service.discovery.HylandKDService;
+import org.nuxeo.labs.hyland.content.intelligence.service.discovery.KDDescriptor;
 import org.nuxeo.labs.hyland.content.intelligence.service.enrichment.HylandKEService;
 import org.nuxeo.labs.hyland.content.intelligence.service.enrichment.KEDescriptor;
 import org.nuxeo.runtime.test.runner.Deploy;
@@ -60,6 +63,9 @@ public class TestPartialConfigOverride {
 
     @Inject
     protected HylandKEService keService;
+
+    @Inject
+    protected HylandKDService kdService;
 
     @Test
     @Deploy("nuxeo-hyland-content-intelligence-connector-core:partial-override-configs.xml")
@@ -113,6 +119,26 @@ public class TestPartialConfigOverride {
 
         // partial-override-configs.xml declares <tokenScope></tokenScope>
         assertEquals("environment_authorization", desc.getAuthenticationTokenParams().getGrantScope());
+    }
+
+    /**
+     * KD: a partial {@code default} override that only sets {@code <hxpApp>} applies it and keeps the other values.
+     *
+     * @since 2025.25
+     */
+    @Test
+    @Deploy("nuxeo-hyland-content-intelligence-connector-core:partial-override-configs.xml")
+    public void partialKDOverrideMustMergeHxpApp() {
+
+        KDDescriptor desc = kdService.getKDDescriptor(CICServiceConstants.CONFIG_DEFAULT);
+        assertNotNull(desc);
+        assertEquals("cin-ece-kd", desc.getHxpApp());
+
+        AuthenticationTokenParams params = desc.getAuthenticationTokenParams();
+        assertEquals("client_credentials", params.getGrantType());
+        assertTrue("tokenScope was wiped", StringUtils.isNotBlank(params.getGrantScope()));
+
+        assertEquals(List.of(CICServiceConstants.CONFIG_DEFAULT), kdService.getContribNames());
     }
 
     /**

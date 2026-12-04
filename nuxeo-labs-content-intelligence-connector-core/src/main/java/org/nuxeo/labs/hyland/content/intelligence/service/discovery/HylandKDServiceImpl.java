@@ -18,9 +18,9 @@
  */
 package org.nuxeo.labs.hyland.content.intelligence.service.discovery;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
@@ -58,6 +58,27 @@ public class HylandKDServiceImpl extends AbstractCICServiceComponent<KDDescripto
     public static final String DISCOVERY_DEFAULT_SOURCEID_PARAM = "nuxeo.hyland.cic.discovery.default.sourceId";
 
     public static final String DISCOVERY_DEFAULT_AGENTID_PARAM = "nuxeo.hyland.cic.discovery.default.agentId";
+
+    /**
+     * Configuration parameter of the {@code <hxpApp>} field of the {@code default} contribution: the value of the
+     * {@code Hxp-App} header sent on every Knowledge Discovery call.
+     *
+     * @since 2025.25
+     */
+    public static final String DISCOVERY_HXP_APP_PARAM = "nuxeo.hyland.cic.discovery.hxpApp";
+
+    /**
+     * {@code Hxp-App} value used when the configuration does not set one: the legacy Knowledge Discovery application
+     * key. ECE-powered Knowledge Discovery expects {@code cin-ece-kd} (with the {@code hxp} token scope).
+     *
+     * @since 2025.25
+     */
+    public static final String HXP_APP_DEFAULT = "hxai-discovery";
+
+    /**
+     * @since 2025.25
+     */
+    public static final String HXP_APP_HEADER = "Hxp-App";
 
     protected static Map<String, AuthenticationToken> discoveryAuthTokens = null;
 
@@ -144,25 +165,13 @@ public class HylandKDServiceImpl extends AbstractCICServiceComponent<KDDescripto
             sb.append("\n  targetUrl: ").append(targetUrl);
             sb.append("\n  jsonPayload: ").append(jsonPayload);
             sb.append("\n  extraHeaders: ").append(extraHeaders);
+            sb.append("\n  hxpApp: ").append(StringUtils.defaultIfBlank(config.getHxpApp(), HXP_APP_DEFAULT));
 
             ServicesUtils.forceLogInfo(getClass(), sb.toString());
         }
 
         // Headers
-        Map<String, String> headers = new HashMap<>();
-        headers.put("Accept", "*/*");
-        headers.put("Authorization", "Bearer " + bearer);
-        headers.put("Content-Type", "application/json");
-        // More specific Discovery
-        headers.put("Hxp-Environment", config.getEnvironment());
-        headers.put("Hxp-App", "hxai-discovery");
-
-        // Extra headers
-        if (extraHeaders != null && extraHeaders.size() > 0) {
-            for (String headerName : extraHeaders.keySet()) {
-                headers.put(headerName, extraHeaders.get(headerName));
-            }
-        }
+        Map<String, String> headers = buildHeaders(bearer, config.getEnvironment(), config.getHxpApp(), extraHeaders);
 
         // Run
         httpMethod = httpMethod.toUpperCase();
@@ -184,6 +193,38 @@ public class HylandKDServiceImpl extends AbstractCICServiceComponent<KDDescripto
         }
 
         return result;
+    }
+
+    /**
+     * Builds the headers of a Knowledge Discovery call.
+     * <p>
+     * {@code Hxp-App} is the configured value, or {@link #HXP_APP_DEFAULT} when blank: a copy of the
+     * {@code default} contribution made before 2025.25 has no {@code <hxpApp>}, and after a Hot Reload it is the
+     * only contribution left (see the README, "Overriding an existing contribution").
+     * <p>
+     * {@code extraHeaders} override the computed headers whatever the case of their names. HTTP header names are
+     * case-insensitive and {@code HttpURLConnection.setRequestProperty} replaces case-insensitively, so with a
+     * case-sensitive map, {@code "hxp-app"} and {@code "Hxp-App"} were both sent to it, in hash order, and either
+     * one could win.
+     *
+     * @since 2025.25
+     */
+    public static Map<String, String> buildHeaders(String bearer, String environment, String hxpApp,
+            Map<String, String> extraHeaders) {
+
+        Map<String, String> headers = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        headers.put("Accept", "*/*");
+        headers.put("Authorization", "Bearer " + bearer);
+        headers.put("Content-Type", "application/json");
+        // More specific Discovery
+        headers.put("Hxp-Environment", environment);
+        headers.put(HXP_APP_HEADER, StringUtils.defaultIfBlank(hxpApp, HXP_APP_DEFAULT));
+
+        if (extraHeaders != null) {
+            headers.putAll(extraHeaders);
+        }
+
+        return headers;
     }
 
     // ======================================================================

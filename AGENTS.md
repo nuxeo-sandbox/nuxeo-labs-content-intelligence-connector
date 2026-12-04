@@ -133,6 +133,10 @@ Javadoc (which lists `CIC_AGENTS_CLIENT_ID` and a `CIC_CONTENTLAKE_SOURCE_ID` th
   Do not reintroduce them: one new conversation per question is the replacement. `contextObjectIds` (start AND
   continue) takes the raw Nuxeo UUIDs: KD finds nothing with its own `<source>__<uuid>` `documentId`, and rejects
   `"contextObjectIds": null` with a 400, so `HylandKDServiceImpl.buildConversationPayload` omits it when empty.
+- KD `Hxp-App` header: `KDDescriptor.hxpApp` / `nuxeo.hyland.cic.discovery.hxpApp`, default `hxai-discovery`
+  (`cin-ece-kd` + scope `hxp` for ECE-powered KD; both worked live on the presales account). Built by
+  `HylandKDServiceImpl.buildHeaders`: blank falls back to the default (a pre-2025.25 copy of `default` has no
+  `<hxpApp>`), and extra headers override case-insensitively. The plugin's Web UI never passes extra headers.
 - `moreLogs` traces go through `ServicesUtils.logCICCall(...)` (the calls to CIC, wired for KE + `HylandKECurateOp`,
   logged as `DC`) or `logIfMoreLogs(...)` (polling steps, Work scheduling); both check the flag, so callers never
   guard them. Never a plain per-call `log.info`: `org.nuxeo` is at WARN in Nuxeo's default `log4j2.xml`, so it is

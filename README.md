@@ -94,6 +94,15 @@ Set these via standard `nuxeo.conf` properties. The default mapping is:
 
 Optional per-service `auth.grantType` and `auth.scope` overrides also exist (see the `service-*-contrib.xml` files); the defaults match Hyland's documented values and rarely need to change.
 
+**Knowledge Discovery application key (`Hxp-App`).** Every Knowledge Discovery call sends an `Hxp-App` header, set by `nuxeo.hyland.cic.discovery.hxpApp` (since 2025.25, `<hxpApp>` in an XML contribution). The default, `hxai-discovery`, is the legacy key. Hyland documents `cin-ece-kd` for ECE-powered Knowledge Discovery, together with the `hxp` token scope only:
+
+```
+nuxeo.hyland.cic.discovery.hxpApp=cin-ece-kd
+nuxeo.hyland.cic.discovery.auth.scope=hxp
+```
+
+The `extraHeadersJsonStr` parameter of the `HylandKnowledgeDiscovery.*` operations still overrides the header for one call, but the plugin's own Web UI never passes extra headers: use the configuration.
+
 ### Tracing the calls to CIC (`nuxeo.hyland.cic.moreLogs`)
 
 | Parameter | Type | Default |
@@ -209,7 +218,7 @@ For example, to add the embeddings configuration to the `default` Knowledge Enri
 
 > [!NOTE]
 > * Contributions using a new name are not affected: this only applies when you reuse an **existing** name. A contribution introducing a **new** name (`tenantA`, `kd_emea_1`, ...) is self-contained: Hot Reload removes it and puts it back unchanged, with no side effect.
-> * Keeping your copy up to date: If a later version of the plugin adds a field to its own `default` contribution, your copy will not have it, and the behaviour will differ between a Hot Reload and a server restart. Compare your Studio contribution with the plugin's `service-<family>-contrib.xml` when you upgrade.
+> * Keeping your copy up to date: If a later version of the plugin adds a field to its own `default` contribution, your copy will not have it, and the behaviour will differ between a Hot Reload and a server restart. Compare your Studio contribution with the plugin's `service-<family>-contrib.xml` when you upgrade. For example, 2025.25 added `<hxpApp>` to `<knowledgeDiscovery>`: a copy without it keeps sending the default `hxai-discovery` and ignores `nuxeo.hyland.cic.discovery.hxpApp`.
 
 <br>
 

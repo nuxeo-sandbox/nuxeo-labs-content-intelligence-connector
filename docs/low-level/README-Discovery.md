@@ -102,6 +102,7 @@ The plugin provides a `"default"` configuration, that uses the following configu
 * `nuxeo.hyland.cic.discovery.clientId`: Your Discovery clientId
 * `nuxeo.hyland.cic.discovery.clientSecret`: Your Discovery client secret
 * `nuxeo.hyland.cic.discovery.environment`: The environment
+* `nuxeo.hyland.cic.discovery.hxpApp` (since 2025.25): The value of the `Hxp-App` header sent on every call. Default `hxai-discovery` (legacy Knowledge Discovery). Hyland documents `cin-ece-kd` for ECE-powered Knowledge Discovery, with `nuxeo.hyland.cic.discovery.auth.scope=hxp`. The `extraHeadersJsonStr` parameter of the operations still overrides it for one call.
 
 The following are not part of the configurable service:
 * `nuxeo.hyland.cic.discovery.default.sourceId`: The source ID to use when none is passed as a parameter
@@ -129,10 +130,12 @@ Here is the `"default"` contribution.
     <authenticationBaseUrl>${nuxeo.hyland.cic.auth.baseUrl:=}</authenticationBaseUrl>
     <baseUrl>${nuxeo.hyland.cic.discovery.baseUrl:=}</baseUrl>
     <tokenGrantType>${nuxeo.hyland.cic.discovery.auth.grantType:=client_credentials}</tokenGrantType>
-    <tokenScope>${nuxeo.hyland.cic.discovery.auth.scope:=hxp hxp.integrations environment_authorization}</tokenScope>
+    <tokenScope>${nuxeo.hyland.cic.discovery.auth.scope:=hxp hxp.integrations environment_authorization iam.jti-capture}</tokenScope>
     <clientId>${nuxeo.hyland.cic.discovery.clientId:=}</clientId>
     <clientSecret>${nuxeo.hyland.cic.discovery.clientSecret:=}</clientSecret>
     <environment>${nuxeo.hyland.cic.discovery.environment:=}</environment>
+    <!-- Hxp-App header: hxai-discovery (legacy KD) or cin-ece-kd (ECE-powered KD, use the "hxp" tokenScope). -->
+    <hxpApp>${nuxeo.hyland.cic.discovery.hxpApp:=hxai-discovery}</hxpApp>
   </knowledgeDiscovery>
 </extension>
 ```
@@ -148,10 +151,12 @@ You could, for example, add more, like:
     <authenticationBaseUrl>${nuxeo.hyland.cic.auth.baseUrl:=}</authenticationBaseUrl>
     <baseUrl>https://other.app.for.hyland.discovery.com</baseUrl>
     <tokenGrantType>${nuxeo.hyland.cic.discovery.auth.grantType:=client_credentials}</tokenGrantType>
-    <tokenScope>scope1 scope2 otherNewScope</tokenScope>
+    <tokenScope>hxp</tokenScope>
     <clientId>456123-abcdef-etc. . .</clientId>
     <clientSecret>765839-rtuklj-etc. . .</clientSecret>
     <environment>someenv-abcdef-123456-etc. . .</environment>
+    <!-- This one is an ECE-powered Knowledge Discovery -->
+    <hxpApp>cin-ece-kd</hxpApp>
   </knowledgeDiscovery>
 </extension>
 ```

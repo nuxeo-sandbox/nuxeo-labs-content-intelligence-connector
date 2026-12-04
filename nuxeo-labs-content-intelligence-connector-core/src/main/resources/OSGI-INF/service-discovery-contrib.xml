@@ -28,6 +28,8 @@
       <clientId>${nuxeo.hyland.cic.discovery.clientId:=}</clientId>
       <clientSecret>${nuxeo.hyland.cic.discovery.clientSecret:=}</clientSecret>
       <environment>${nuxeo.hyland.cic.discovery.environment:=}</environment>
+      <!-- Hxp-App header: hxai-discovery (legacy KD) or cin-ece-kd (ECE-powered KD, use the "hxp" tokenScope). -->
+      <hxpApp>${nuxeo.hyland.cic.discovery.hxpApp:=hxai-discovery}</hxpApp>
     </knowledgeDiscovery>
   </extension>
 

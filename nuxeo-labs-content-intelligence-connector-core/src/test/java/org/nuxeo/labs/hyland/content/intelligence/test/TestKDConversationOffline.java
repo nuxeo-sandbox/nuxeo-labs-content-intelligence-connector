@@ -41,14 +41,17 @@ import org.nuxeo.ecm.core.api.Blob;
 import org.nuxeo.ecm.core.api.CoreSession;
 import org.nuxeo.labs.hyland.content.intelligence.automation.discovery.CICKDAskQuestionForUIOp;
 import org.nuxeo.labs.hyland.content.intelligence.automation.discovery.HylandKDAskQuestionAndGetAnswerOp;
+import org.nuxeo.labs.hyland.content.intelligence.service.CICServiceConstants;
 import org.nuxeo.labs.hyland.content.intelligence.service.ServicesUtils;
+import org.nuxeo.labs.hyland.content.intelligence.service.discovery.HylandKDService;
 import org.nuxeo.labs.hyland.content.intelligence.service.discovery.HylandKDServiceImpl;
+import org.nuxeo.labs.hyland.content.intelligence.service.discovery.KDDescriptor;
 import org.nuxeo.runtime.test.runner.Deploy;
 import org.nuxeo.runtime.test.runner.Features;
 import org.nuxeo.runtime.test.runner.FeaturesRunner;
 
 /**
- * Knowledge Discovery conversation plumbing that can be checked without calling Content Intelligence: payload
+ * Knowledge Discovery plumbing that can be checked without calling Content Intelligence: payload and headers
  * building, parsing of the references, and the deprecated single-shot operation. Runs fully offline.
  *
  * @since 2025.25
@@ -67,6 +70,9 @@ public class TestKDConversationOffline {
 
     @Inject
     protected AutomationService automationService;
+
+    @Inject
+    protected HylandKDService kdService;
 
     // ====================> Payload of start/continue conversation
 
@@ -138,6 +144,45 @@ public class TestKDConversationOffline {
         assertEquals(List.of(), CICKDAskQuestionForUIOp.extractReferencedDocIds(new JSONObject()));
         assertEquals(List.of(), CICKDAskQuestionForUIOp.extractReferencedDocIds(
                 new JSONObject().put("documentReferences", JSONObject.NULL)));
+    }
+
+    // ====================> Headers (Hxp-App)
+
+    @Test
+    public void defaultContributionShouldUseTheLegacyHxpApp() {
+
+        KDDescriptor desc = kdService.getKDDescriptor(CICServiceConstants.CONFIG_DEFAULT);
+        assertEquals(HylandKDServiceImpl.HXP_APP_DEFAULT, desc.getHxpApp());
+    }
+
+    @Test
+    public void headersShouldUseTheConfiguredHxpAppOrTheDefault() {
+
+        // Blank: a copy of the default contribution made before <hxpApp> existed
+        for (String blank : Arrays.asList(null, "", "  ")) {
+            Map<String, String> headers = HylandKDServiceImpl.buildHeaders("tok", "env", blank, null);
+            assertEquals(HylandKDServiceImpl.HXP_APP_DEFAULT, headers.get("Hxp-App"));
+        }
+
+        Map<String, String> headers = HylandKDServiceImpl.buildHeaders("tok", "env", "cin-ece-kd", null);
+        assertEquals("cin-ece-kd", headers.get("Hxp-App"));
+        assertEquals("env", headers.get("Hxp-Environment"));
+        assertEquals("Bearer tok", headers.get("Authorization"));
+    }
+
+    @Test
+    public void extraHeadersShouldOverrideWhateverTheCase() {
+
+        Map<String, String> extra = new HashMap<>();
+        extra.put("hxp-app", "from-extra-headers");
+        extra.put("X-Custom", "custom");
+
+        Map<String, String> headers = HylandKDServiceImpl.buildHeaders("tok", "env", "cin-ece-kd", extra);
+
+        // A single Hxp-App entry, so HttpURLConnection cannot receive two values in hash order
+        assertEquals(1, headers.keySet().stream().filter("Hxp-App"::equalsIgnoreCase).count());
+        assertEquals("from-extra-headers", headers.get("Hxp-App"));
+        assertEquals("custom", headers.get("X-Custom"));
     }
 
     // ====================> Deprecated single-shot operation

@@ -33,7 +33,16 @@ public class KDDescriptor extends AbstractServiceDescriptor {
     protected String environment;
 
     /**
-     * Merges the {@code environment} field, then chains to the common ones.
+     * Value of the {@code Hxp-App} header sent on every Knowledge Discovery call. Optional: when blank, the service
+     * uses {@link HylandKDServiceImpl#HXP_APP_DEFAULT}.
+     *
+     * @since 2025.25
+     */
+    @XNode("hxpApp")
+    protected String hxpApp;
+
+    /**
+     * Merges the {@code environment} and {@code hxpApp} fields, then chains to the common ones.
      *
      * @since 2025.20
      */
@@ -42,8 +51,13 @@ public class KDDescriptor extends AbstractServiceDescriptor {
 
         super.merge(other);
 
-        if (other instanceof KDDescriptor otherDesc && StringUtils.isNotBlank(otherDesc.environment)) {
-            environment = otherDesc.environment;
+        if (other instanceof KDDescriptor otherDesc) {
+            if (StringUtils.isNotBlank(otherDesc.environment)) {
+                environment = otherDesc.environment;
+            }
+            if (StringUtils.isNotBlank(otherDesc.hxpApp)) {
+                hxpApp = otherDesc.hxpApp;
+            }
         }
     }
 
@@ -62,5 +76,13 @@ public class KDDescriptor extends AbstractServiceDescriptor {
     @Override
     public String getEnvironment() {
         return environment;
+    }
+
+    /**
+     * @return the configured {@code Hxp-App} header value, possibly blank (the service then uses its default)
+     * @since 2025.25
+     */
+    public String getHxpApp() {
+        return hxpApp;
     }
 }
