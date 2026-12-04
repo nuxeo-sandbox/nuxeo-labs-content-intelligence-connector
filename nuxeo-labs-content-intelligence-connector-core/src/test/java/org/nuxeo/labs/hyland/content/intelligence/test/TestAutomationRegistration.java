@@ -40,6 +40,7 @@ import org.nuxeo.ecm.automation.OperationException;
 import org.nuxeo.ecm.automation.OperationType;
 import org.nuxeo.ecm.automation.core.annotations.Operation;
 import org.nuxeo.ecm.automation.test.AutomationFeature;
+import org.nuxeo.labs.hyland.content.intelligence.service.CICServiceConstants;
 import org.nuxeo.runtime.test.runner.Deploy;
 import org.nuxeo.runtime.test.runner.Features;
 import org.nuxeo.runtime.test.runner.FeaturesRunner;
@@ -157,6 +158,34 @@ public class TestAutomationRegistration {
         }
 
         assertTrue("Operation registration problem(s): " + problems, problems.isEmpty());
+    }
+
+    /**
+     * Every operation of the plugin must be listed under the single {@link CICServiceConstants#OPERATION_CATEGORY}
+     * category, so they are all grouped together in Studio and in the Automation documentation. Checks the category
+     * actually exposed at runtime (what Studio imports), not only the annotation.
+     *
+     * @since 2025.25
+     */
+    @Test
+    public void everyOperationShouldUseThePluginCategory() throws Exception {
+
+        List<String> problems = new ArrayList<>();
+
+        for (Class<?> clazz : findOperationClasses()) {
+            String id = clazz.getAnnotation(Operation.class).id();
+            try {
+                String category = automationService.getOperation(id).getDocumentation().getCategory();
+                if (!CICServiceConstants.OPERATION_CATEGORY.equals(category)) {
+                    problems.add(id + " (" + clazz.getSimpleName() + ") has category \"" + category + "\"");
+                }
+            } catch (OperationException e) {
+                problems.add(id + " (" + clazz.getName() + ") is not registered in automation-contrib.xml");
+            }
+        }
+
+        assertTrue("Operation(s) not in the \"" + CICServiceConstants.OPERATION_CATEGORY + "\" category: " + problems,
+                problems.isEmpty());
     }
 
 }

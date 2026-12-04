@@ -29,7 +29,7 @@ import org.nuxeo.labs.hyland.content.intelligence.service.CICServiceConstants;
 import org.nuxeo.labs.hyland.content.intelligence.service.ServicesUtils;
 import org.nuxeo.labs.hyland.content.intelligence.service.enrichment.HylandKEService;
 
-@Operation(id = HylandKEInvokeOp.ID, category = "Hyland Knowledge Enrichment",
+@Operation(id = HylandKEInvokeOp.ID, category = CICServiceConstants.OPERATION_CATEGORY,
         label = "Call Hyland Knowledge Enrichment Service", description = ""
         + "Invoke the Hyland Content Intelligence/Knowledge Enrichment API."
         + " Used for the low-level calls. (See Knowledge Enrichment API documentation for details)"

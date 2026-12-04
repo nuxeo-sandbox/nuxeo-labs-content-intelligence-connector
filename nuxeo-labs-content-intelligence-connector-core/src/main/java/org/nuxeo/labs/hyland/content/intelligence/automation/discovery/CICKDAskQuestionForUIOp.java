@@ -39,6 +39,7 @@ import org.nuxeo.ecm.core.api.DocumentModelList;
 import org.nuxeo.ecm.core.api.impl.DocumentModelListImpl;
 import org.nuxeo.ecm.core.schema.SchemaManager;
 import org.nuxeo.labs.hyland.content.intelligence.http.ServiceCallResult;
+import org.nuxeo.labs.hyland.content.intelligence.service.CICServiceConstants;
 import org.nuxeo.labs.hyland.content.intelligence.service.discovery.HylandKDService;
 import org.nuxeo.runtime.api.Framework;
 
@@ -67,7 +68,7 @@ import org.nuxeo.runtime.api.Framework;
  *
  * @since 2025.16
  */
-@Operation(id = CICKDAskQuestionForUIOp.ID, category = "Hyland Content Intelligence",
+@Operation(id = CICKDAskQuestionForUIOp.ID, category = CICServiceConstants.OPERATION_CATEGORY,
         label = "CIC: KD Ask Question (for UI)", description = ""
         + "Asks a question to Knowledge Discovery and resolves objectReferences to Nuxeo documents."
         + " Input is an optional document list used as KD context (kdinfo:objectId is preferred over uuid)."

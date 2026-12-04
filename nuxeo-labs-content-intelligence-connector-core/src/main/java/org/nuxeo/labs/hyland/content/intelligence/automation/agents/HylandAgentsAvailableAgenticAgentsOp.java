@@ -30,6 +30,7 @@ import org.nuxeo.ecm.core.api.Blob;
 import org.nuxeo.ecm.core.api.Blobs;
 import org.nuxeo.ecm.core.api.CoreSession;
 import org.nuxeo.ecm.core.api.DocumentModel;
+import org.nuxeo.labs.hyland.content.intelligence.service.CICServiceConstants;
 
 /**
  * Returns the locally registered Agentic agents (i.e. {@code CICAgenticAgentAndConfig} documents) the current user can
@@ -55,7 +56,7 @@ import org.nuxeo.ecm.core.api.DocumentModel;
  *
  * @since 2025.18
  */
-@Operation(id = HylandAgentsAvailableAgenticAgentsOp.ID, category = "Hyland Content Intelligence",
+@Operation(id = HylandAgentsAvailableAgenticAgentsOp.ID, category = CICServiceConstants.OPERATION_CATEGORY,
         label = "Get Available Agentic Agents (Local)", description = ""
         + "Returns a JSON Blob holding a plain array of the locally registered CICAgenticAgentAndConfig"
         + " documents the current user has READ access to. Each entry is"

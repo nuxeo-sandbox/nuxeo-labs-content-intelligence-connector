@@ -35,7 +35,7 @@ import org.nuxeo.labs.hyland.content.intelligence.service.CICServiceConstants;
 import org.nuxeo.labs.hyland.content.intelligence.service.ServicesUtils;
 import org.nuxeo.runtime.api.Framework;
 
-@Operation(id = HylandKEUploadFileOp.ID, category = "Hyland Knowledge Enrichment",
+@Operation(id = HylandKEUploadFileOp.ID, category = CICServiceConstants.OPERATION_CATEGORY,
         label = "CIC Knowledge Enrichement Upload File", description = ""
         + "Granular operation, to be used in conjonction with HylandKnowledgeEnrichment.Invoke, once you got a"
         + " presigned URL for the file."

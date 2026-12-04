@@ -27,6 +27,7 @@ import org.nuxeo.ecm.automation.core.annotations.Operation;
 import org.nuxeo.ecm.automation.core.annotations.OperationMethod;
 import org.nuxeo.ecm.core.api.Blob;
 import org.nuxeo.ecm.core.api.Blobs;
+import org.nuxeo.labs.hyland.content.intelligence.service.CICServiceConstants;
 import org.nuxeo.labs.hyland.content.intelligence.service.agents.HylandAgentsService;
 import org.nuxeo.labs.hyland.content.intelligence.service.contentlake.ContentLakeService;
 import org.nuxeo.labs.hyland.content.intelligence.service.datacuration.HylandDCService;
@@ -38,7 +39,7 @@ import org.nuxeo.labs.hyland.content.intelligence.service.ingest.IngestService;
  *
  * @since 2025.16 (note: not properly tracked, exact first-release version unknown)
  */
-@Operation(id = HylandCIGetContributionNamesOp.ID, category = "Hyland Content Intelligence Connector",
+@Operation(id = HylandCIGetContributionNamesOp.ID, category = CICServiceConstants.OPERATION_CATEGORY,
         label = "Get the names of all contributions", description = ""
         + "Returns a JSON object (as string) with the names of the extension points and for exah of them, the name of"
         + " the contriutions.")

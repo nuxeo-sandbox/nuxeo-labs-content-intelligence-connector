@@ -25,6 +25,7 @@ import org.nuxeo.ecm.automation.core.annotations.Param;
 import org.nuxeo.ecm.core.api.CoreSession;
 import org.nuxeo.ecm.core.api.DocumentModel;
 import org.nuxeo.ecm.core.api.DocumentModelList;
+import org.nuxeo.labs.hyland.content.intelligence.service.CICServiceConstants;
 import org.nuxeo.labs.hyland.content.intelligence.service.enrichment.CICEnrichmentHelper;
 import org.nuxeo.runtime.api.Framework;
 
@@ -34,7 +35,8 @@ import org.nuxeo.runtime.api.Framework;
  *
  * @since 2025.18
  */
-@Operation(id = CICSummarizeTextOp.ID, category = "CIC", label = "CIC: Summarize Text", description = ""
+@Operation(id = CICSummarizeTextOp.ID, category = CICServiceConstants.OPERATION_CATEGORY,
+        label = "CIC: Summarize Text", description = ""
         + "Calls Hyland Knowledge Enrichment textSummarization on the document's text blob (default xpath:"
         + " file:content)"
         + " and writes the result in the cic_summary:summary field (CICSummary facet is added when needed)."

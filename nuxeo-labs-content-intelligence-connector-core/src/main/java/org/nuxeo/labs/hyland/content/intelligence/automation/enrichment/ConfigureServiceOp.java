@@ -22,6 +22,7 @@ import org.nuxeo.ecm.automation.core.annotations.Context;
 import org.nuxeo.ecm.automation.core.annotations.Operation;
 import org.nuxeo.ecm.automation.core.annotations.OperationMethod;
 import org.nuxeo.ecm.automation.core.annotations.Param;
+import org.nuxeo.labs.hyland.content.intelligence.service.CICServiceConstants;
 import org.nuxeo.labs.hyland.content.intelligence.service.enrichment.HylandKEService;
 
 /**
@@ -33,8 +34,8 @@ import org.nuxeo.labs.hyland.content.intelligence.service.enrichment.HylandKESer
  *
  * @since 2025.16 (note: not properly tracked, exact first-release version unknown)
  */
-@Operation(id = ConfigureServiceOp.ID, category = "Hyland Knowledge Enrichment", label = "Configure Calls to Service",
-        description = ""
+@Operation(id = ConfigureServiceOp.ID, category = CICServiceConstants.OPERATION_CATEGORY,
+        label = "Configure Calls to Service", description = ""
         + "Allows for dynamically changing some settings when calling the service."
         + " maxTries and sleepIntervalMS: if a value is 0 => reset to configuration or default value."
         + " If -1 (or not passed) => do not change.")

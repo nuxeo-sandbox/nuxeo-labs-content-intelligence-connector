@@ -27,6 +27,14 @@ public final class CICServiceConstants {
     public static final String AUTH_ENDPOINT = "/connect/token";
 
     /**
+     * The single Automation category used by every operation of the plugin (the {@code category} attribute of
+     * {@code @Operation}), so they are all grouped together in Studio and in the Automation documentation.
+     *
+     * @since 2025.25
+     */
+    public static final String OPERATION_CATEGORY = "CIC (Labs)";
+
+    /**
      * Global, service-independent flag. When {@code true}, every call to Content Intelligence is logged at INFO
      * level (see {@link ServicesUtils#logCICCall}). Unlike all the other configuration parameters, this one is NOT
      * tied to a specific service family nor to a named contribution: it applies to the whole plugin.

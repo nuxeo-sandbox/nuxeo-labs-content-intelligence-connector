@@ -26,6 +26,7 @@ import org.nuxeo.ecm.automation.core.annotations.Param;
 import org.nuxeo.ecm.core.api.CoreSession;
 import org.nuxeo.ecm.core.api.DocumentModel;
 import org.nuxeo.ecm.core.api.DocumentModelList;
+import org.nuxeo.labs.hyland.content.intelligence.service.CICServiceConstants;
 import org.nuxeo.labs.hyland.content.intelligence.service.enrichment.CICEnrichmentHelper;
 import org.nuxeo.runtime.api.Framework;
 
@@ -35,7 +36,8 @@ import org.nuxeo.runtime.api.Framework;
  *
  * @since 2025.18
  */
-@Operation(id = CICGetImageMetadataOp.ID, category = "CIC", label = "CIC: Get Image Metadata", description = ""
+@Operation(id = CICGetImageMetadataOp.ID, category = CICServiceConstants.OPERATION_CATEGORY,
+        label = "CIC: Get Image Metadata", description = ""
         + "Calls Hyland Knowledge Enrichment imageMetadataGeneration and writes the parsed metadata items into"
         + " cic_metadata_detection:metadata (CICMetadataDetection facet added when needed).")
 public class CICGetImageMetadataOp extends AbstractCICImageEnrichmentOp {

@@ -27,6 +27,7 @@ import org.nuxeo.ecm.core.api.Blob;
 import org.nuxeo.ecm.core.api.Blobs;
 import org.nuxeo.ecm.core.api.CoreSession;
 import org.nuxeo.ecm.core.api.DocumentModel;
+import org.nuxeo.labs.hyland.content.intelligence.service.CICServiceConstants;
 
 /**
  * Returns the list of agents made available to the current Nuxeo application by
@@ -52,7 +53,7 @@ import org.nuxeo.ecm.core.api.DocumentModel;
  *
  * @since 2025.16 (extended in 2025.19 to also expose {@code configName} and {@code docId})
  */
-@Operation(id = HylandKDAvailableAgentsOp.ID, category = "Hyland Content Intelligence",
+@Operation(id = HylandKDAvailableAgentsOp.ID, category = CICServiceConstants.OPERATION_CATEGORY,
         label = "Get Available KD Agents (Local)", description = ""
         + "Returns a JSON Blob holding a plain array of the locally registered CICAgentAndConfig"
         + " documents the current user has READ access to. Each entry is {title, agentId, configName, docId}."

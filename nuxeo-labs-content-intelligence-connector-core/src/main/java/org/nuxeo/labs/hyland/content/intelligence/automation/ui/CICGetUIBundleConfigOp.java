@@ -39,6 +39,7 @@ import org.nuxeo.ecm.automation.core.annotations.OperationMethod;
 import org.nuxeo.ecm.core.api.Blob;
 import org.nuxeo.ecm.core.api.Blobs;
 import org.nuxeo.ecm.core.api.NuxeoException;
+import org.nuxeo.labs.hyland.content.intelligence.service.CICServiceConstants;
 
 /**
  * Returns the list of CIC slot-content buttons declared in this plugin's Web UI bundle file
@@ -67,7 +68,7 @@ import org.nuxeo.ecm.core.api.NuxeoException;
  *
  * @since 2025.16
  */
-@Operation(id = CICGetUIBundleConfigOp.ID, category = "Hyland Content Intelligence",
+@Operation(id = CICGetUIBundleConfigOp.ID, category = CICServiceConstants.OPERATION_CATEGORY,
         label = "CIC: Get UI Bundle Config", description = ""
         + "Reads the plugin's own Web UI bundle file and returns the list of CIC slot-content buttons it declares,"
         + " with their state (slot, order, disabled) and metadata (icon, label key, operation, filter expression, full"

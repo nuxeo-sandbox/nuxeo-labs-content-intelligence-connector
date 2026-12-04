@@ -89,8 +89,8 @@ Javadoc (which lists `CIC_AGENTS_CLIENT_ID` and a `CIC_CONTENTLAKE_SOURCE_ID` th
   (the `cic-kd-ask-question*` buttons) uses the same flow. Both the helper test and the Operations test also pass
   WITHOUT asserting anything on a non-200.
 - `TestAutomationRegistration` classpath-scans the compiled `automation` package for `@Operation` classes (ID
-  uniqueness + each ID resolves to its class). Keep the scan, never a hardcoded list: it is what catches an
-  unregistered or duplicate-ID op.
+  uniqueness + each ID resolves to its class + single category). Keep the scan, never a hardcoded list: it is what
+  catches an unregistered, duplicate-ID or mis-categorized op.
 - `TestXMLContributions.classificationVocabulariesShouldBeUsable` needs the test-only
   `test-vocabulary-template-contrib.xml`, because `nuxeo-platform-default-config` (which declares `template-vocabulary`)
   is not on the test classpath.
@@ -147,6 +147,8 @@ Javadoc (which lists `CIC_AGENTS_CLIENT_ID` and a `CIC_CONTENTLAKE_SOURCE_ID` th
   the upstream `response` payload.
 - Never rename an operation ID (Studio projects and the predecessor plugin depend on them). Every `@Operation` class
   must also be listed in `OSGI-INF/automation-contrib.xml`.
+- Every `@Operation` uses `category = CICServiceConstants.OPERATION_CATEGORY` (`"CIC (Labs)"`), never a literal:
+  enforced by `TestAutomationRegistration.everyOperationShouldUseThePluginCategory`.
 - UI-only ops have look-alike names, do not confuse them: `HylandKD.AvailableAgents` lists local `CICAgentAndConfig`
   docs (user session, READ ACLs) while `HylandKnowledgeDiscovery.getAllAgents` calls CIC; likewise
   `HylandAgents.AvailableAgenticAgents` vs `HylandAgents.getAllAgents` / `CIC.GetAllAgents`.

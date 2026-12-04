@@ -28,6 +28,7 @@ import org.nuxeo.ecm.automation.core.annotations.Param;
 import org.nuxeo.ecm.core.api.CoreSession;
 import org.nuxeo.ecm.core.api.DocumentModel;
 import org.nuxeo.ecm.core.api.DocumentModelList;
+import org.nuxeo.labs.hyland.content.intelligence.service.CICServiceConstants;
 import org.nuxeo.labs.hyland.content.intelligence.service.enrichment.CICEnrichmentHelper;
 import org.nuxeo.labs.hyland.content.intelligence.service.enrichment.HylandKEService;
 import org.nuxeo.labs.hyland.content.intelligence.service.enrichment.KEDescriptor;
@@ -41,7 +42,8 @@ import org.nuxeo.runtime.api.Framework;
  *
  * @since 2025.18
  */
-@Operation(id = CICGetTextEmbeddingsOp.ID, category = "CIC", label = "CIC: Get Text Embeddings", description = ""
+@Operation(id = CICGetTextEmbeddingsOp.ID, category = CICServiceConstants.OPERATION_CATEGORY,
+        label = "CIC: Get Text Embeddings", description = ""
         + "Calls Hyland Knowledge Enrichment textEmbeddings. Writes embeddings to the descriptor-configured"
         + " embeddings facet/xpath. If the descriptor does not configure embeddingsFacet + embeddingsTextXpath,"
         + " the call is skipped (a WARN is logged) and the document is returned unchanged.")

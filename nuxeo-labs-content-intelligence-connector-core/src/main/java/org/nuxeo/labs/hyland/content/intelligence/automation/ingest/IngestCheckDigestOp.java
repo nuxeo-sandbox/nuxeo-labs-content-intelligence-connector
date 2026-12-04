@@ -26,13 +26,14 @@ import org.nuxeo.ecm.core.api.Blob;
 import org.nuxeo.ecm.core.api.Blobs;
 import org.nuxeo.ecm.core.api.DocumentModel;
 import org.nuxeo.labs.hyland.content.intelligence.http.ServiceCallResult;
+import org.nuxeo.labs.hyland.content.intelligence.service.CICServiceConstants;
 import org.nuxeo.labs.hyland.content.intelligence.service.ingest.IngestService;
 
 /**
  * @since 2025.16 (note: not properly tracked, exact first-release version unknown)
  */
-@Operation(id = IngestCheckDigestOp.ID, category = "Hyland CIC Ingest", label = "Check Document was Ingested",
-        description = ""
+@Operation(id = IngestCheckDigestOp.ID, category = CICServiceConstants.OPERATION_CATEGORY,
+        label = "Check Document was Ingested", description = ""
         + "input is a document. xpath is the xpath of the blob (file:content by default)."
         + " Returns a JSON blob holding the result of the call. Call its getString() method then JSON.parse()."
         + " See plugin documentation for possible values of the returned blob."

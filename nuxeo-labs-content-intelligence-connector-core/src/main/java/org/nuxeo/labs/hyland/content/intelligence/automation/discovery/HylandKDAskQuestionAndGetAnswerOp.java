@@ -30,13 +30,14 @@ import org.nuxeo.ecm.automation.core.annotations.Param;
 import org.nuxeo.ecm.core.api.Blob;
 import org.nuxeo.ecm.core.api.Blobs;
 import org.nuxeo.labs.hyland.content.intelligence.http.ServiceCallResult;
+import org.nuxeo.labs.hyland.content.intelligence.service.CICServiceConstants;
 import org.nuxeo.labs.hyland.content.intelligence.service.ServicesUtils;
 import org.nuxeo.labs.hyland.content.intelligence.service.discovery.HylandKDService;
 
 /**
  * @since 2025.16 (note: not properly tracked, exact first-release version unknown)
  */
-@Operation(id = HylandKDAskQuestionAndGetAnswerOp.ID, category = "Hyland Knowledge Discovery",
+@Operation(id = HylandKDAskQuestionAndGetAnswerOp.ID, category = CICServiceConstants.OPERATION_CATEGORY,
         label = "Ask Question and Get Answer", description = ""
         + "Returns a JSON blob holding  the result of the call. Call its getString() method then JSON.parse()."
         + " See documentation for values. The result will have a 'responseCode' property that you should check (must be"

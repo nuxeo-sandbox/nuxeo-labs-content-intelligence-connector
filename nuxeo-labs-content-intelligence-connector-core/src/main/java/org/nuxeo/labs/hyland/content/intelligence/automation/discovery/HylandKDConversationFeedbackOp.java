@@ -27,6 +27,7 @@ import org.nuxeo.ecm.automation.core.annotations.Param;
 import org.nuxeo.ecm.core.api.Blob;
 import org.nuxeo.ecm.core.api.Blobs;
 import org.nuxeo.labs.hyland.content.intelligence.http.ServiceCallResult;
+import org.nuxeo.labs.hyland.content.intelligence.service.CICServiceConstants;
 import org.nuxeo.labs.hyland.content.intelligence.service.ServicesUtils;
 import org.nuxeo.labs.hyland.content.intelligence.service.discovery.HylandKDService;
 
@@ -35,7 +36,7 @@ import org.nuxeo.labs.hyland.content.intelligence.service.discovery.HylandKDServ
  *
  * @since 2025
  */
-@Operation(id = HylandKDConversationFeedbackOp.ID, category = "Hyland Knowledge Discovery",
+@Operation(id = HylandKDConversationFeedbackOp.ID, category = CICServiceConstants.OPERATION_CATEGORY,
         label = "Submit Conversation Feedback", description = ""
         + "Submits feedback for a specific message in a Knowledge Discovery conversation."
         + " The result will have a 'responseCode' property that you should check (must be 200),"

@@ -27,6 +27,7 @@ import org.nuxeo.ecm.automation.core.annotations.Param;
 import org.nuxeo.ecm.core.api.Blob;
 import org.nuxeo.ecm.core.api.Blobs;
 import org.nuxeo.labs.hyland.content.intelligence.http.ServiceCallResult;
+import org.nuxeo.labs.hyland.content.intelligence.service.CICServiceConstants;
 import org.nuxeo.labs.hyland.content.intelligence.service.ServicesUtils;
 import org.nuxeo.labs.hyland.content.intelligence.service.discovery.HylandKDService;
 
@@ -37,8 +38,8 @@ import org.nuxeo.labs.hyland.content.intelligence.service.discovery.HylandKDServ
  *
  * @since 2025
  */
-@Operation(id = HylandKDStartConversationOp.ID, category = "Hyland Knowledge Discovery", label = "Start Conversation",
-        description = ""
+@Operation(id = HylandKDStartConversationOp.ID, category = CICServiceConstants.OPERATION_CATEGORY,
+        label = "Start Conversation", description = ""
         + "Starts a new conversation with a Knowledge Discovery agent."
         + " Returns a JSON blob with the conversation metadata (conversationId) and the first message (question +"
         + " answer)."

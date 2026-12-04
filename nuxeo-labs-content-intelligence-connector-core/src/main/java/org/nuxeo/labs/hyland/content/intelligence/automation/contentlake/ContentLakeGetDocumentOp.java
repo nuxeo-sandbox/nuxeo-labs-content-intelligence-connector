@@ -26,12 +26,13 @@ import org.nuxeo.ecm.core.api.Blob;
 import org.nuxeo.ecm.core.api.Blobs;
 import org.nuxeo.ecm.core.api.DocumentModel;
 import org.nuxeo.labs.hyland.content.intelligence.http.ServiceCallResult;
+import org.nuxeo.labs.hyland.content.intelligence.service.CICServiceConstants;
 import org.nuxeo.labs.hyland.content.intelligence.service.contentlake.ContentLakeService;
 
 /**
  * @since 2025.16 (note: not properly tracked, exact first-release version unknown)
  */
-@Operation(id = ContentLakeGetDocumentOp.ID, category = "Hyland Content Lake",
+@Operation(id = ContentLakeGetDocumentOp.ID, category = CICServiceConstants.OPERATION_CATEGORY,
         label = "Get a document in the Content Lake", description = ""
         + "input is a document, used to check its counterpart in Content Lake."
         + " Returns a JSON blob holding the result of the call. Call its getString() method then JSON.parse()."

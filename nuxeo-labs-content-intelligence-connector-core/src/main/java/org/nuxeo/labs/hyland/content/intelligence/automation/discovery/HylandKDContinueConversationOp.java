@@ -27,6 +27,7 @@ import org.nuxeo.ecm.automation.core.annotations.Param;
 import org.nuxeo.ecm.core.api.Blob;
 import org.nuxeo.ecm.core.api.Blobs;
 import org.nuxeo.labs.hyland.content.intelligence.http.ServiceCallResult;
+import org.nuxeo.labs.hyland.content.intelligence.service.CICServiceConstants;
 import org.nuxeo.labs.hyland.content.intelligence.service.ServicesUtils;
 import org.nuxeo.labs.hyland.content.intelligence.service.discovery.HylandKDService;
 
@@ -36,7 +37,7 @@ import org.nuxeo.labs.hyland.content.intelligence.service.discovery.HylandKDServ
  *
  * @since 2025
  */
-@Operation(id = HylandKDContinueConversationOp.ID, category = "Hyland Knowledge Discovery",
+@Operation(id = HylandKDContinueConversationOp.ID, category = CICServiceConstants.OPERATION_CATEGORY,
         label = "Continue Conversation", description = ""
         + "Continues an existing conversation with a Knowledge Discovery agent by sending a follow-up question."
         + " The agent retains context from previous messages in the conversation."

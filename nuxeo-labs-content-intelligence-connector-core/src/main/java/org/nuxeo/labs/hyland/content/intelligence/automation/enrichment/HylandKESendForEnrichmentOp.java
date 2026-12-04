@@ -35,7 +35,7 @@ import org.nuxeo.labs.hyland.content.intelligence.service.CICServiceConstants;
 import org.nuxeo.labs.hyland.content.intelligence.service.ServicesUtils;
 import org.nuxeo.labs.hyland.content.intelligence.service.enrichment.HylandKEService;
 
-@Operation(id = HylandKESendForEnrichmentOp.ID, category = "Hyland Knowledge Enrichment",
+@Operation(id = HylandKESendForEnrichmentOp.ID, category = CICServiceConstants.OPERATION_CATEGORY,
         label = "CIC Knowledge Enrichement Send Blob", description = ""
         + "Invoke the Hyland Knowledge Enrichment (KE) API to send the blob for enrichment. actions is a list of"
         + " actions to process"

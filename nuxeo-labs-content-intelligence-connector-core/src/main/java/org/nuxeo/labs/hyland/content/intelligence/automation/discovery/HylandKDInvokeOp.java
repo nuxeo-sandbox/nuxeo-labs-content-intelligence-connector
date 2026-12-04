@@ -27,6 +27,7 @@ import org.nuxeo.ecm.automation.core.annotations.Param;
 import org.nuxeo.ecm.core.api.Blob;
 import org.nuxeo.ecm.core.api.Blobs;
 import org.nuxeo.labs.hyland.content.intelligence.http.ServiceCallResult;
+import org.nuxeo.labs.hyland.content.intelligence.service.CICServiceConstants;
 import org.nuxeo.labs.hyland.content.intelligence.service.ServicesUtils;
 import org.nuxeo.labs.hyland.content.intelligence.service.discovery.HylandKDService;
 
@@ -34,7 +35,7 @@ import org.nuxeo.labs.hyland.content.intelligence.service.discovery.HylandKDServ
  *
  * @since 2025.16 (note: not properly tracked, exact first-release version unknown)
  */
-@Operation(id = HylandKDInvokeOp.ID, category = "Hyland Knowledge Discovery",
+@Operation(id = HylandKDInvokeOp.ID, category = CICServiceConstants.OPERATION_CATEGORY,
         label = "Call Hyland Knowledge Discovery Service", description = ""
         + "Invoke the Hyland Content Intelligence/Discovery API."
         + " Used for the low-level calls. (See Discovery API documentation for details)."

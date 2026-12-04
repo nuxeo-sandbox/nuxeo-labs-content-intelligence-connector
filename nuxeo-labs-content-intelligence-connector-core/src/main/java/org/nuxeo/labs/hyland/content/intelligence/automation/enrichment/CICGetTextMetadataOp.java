@@ -26,6 +26,7 @@ import org.nuxeo.ecm.automation.core.annotations.Param;
 import org.nuxeo.ecm.core.api.CoreSession;
 import org.nuxeo.ecm.core.api.DocumentModel;
 import org.nuxeo.ecm.core.api.DocumentModelList;
+import org.nuxeo.labs.hyland.content.intelligence.service.CICServiceConstants;
 import org.nuxeo.labs.hyland.content.intelligence.service.enrichment.CICEnrichmentHelper;
 import org.nuxeo.runtime.api.Framework;
 
@@ -35,7 +36,8 @@ import org.nuxeo.runtime.api.Framework;
  *
  * @since 2025.18
  */
-@Operation(id = CICGetTextMetadataOp.ID, category = "CIC", label = "CIC: Get Text Metadata", description = ""
+@Operation(id = CICGetTextMetadataOp.ID, category = CICServiceConstants.OPERATION_CATEGORY,
+        label = "CIC: Get Text Metadata", description = ""
         + "Calls Hyland Knowledge Enrichment textMetadataGeneration and writes the parsed values into"
         + " the cic_text_metadata schema (company, owner, security, keywords, moreMetadata).")
 public class CICGetTextMetadataOp extends AbstractCICTextEnrichmentOp {

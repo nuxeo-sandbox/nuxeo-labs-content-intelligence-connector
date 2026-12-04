@@ -25,6 +25,7 @@ import org.nuxeo.ecm.automation.core.annotations.Param;
 import org.nuxeo.ecm.core.api.CoreSession;
 import org.nuxeo.ecm.core.api.DocumentModel;
 import org.nuxeo.ecm.core.api.DocumentModelList;
+import org.nuxeo.labs.hyland.content.intelligence.service.CICServiceConstants;
 import org.nuxeo.labs.hyland.content.intelligence.service.enrichment.CICEnrichmentHelper;
 import org.nuxeo.runtime.api.Framework;
 
@@ -33,8 +34,8 @@ import org.nuxeo.runtime.api.Framework;
  *
  * @since 2025.18
  */
-@Operation(id = CICGetNamedEntitiesFromTextOp.ID, category = "CIC", label = "CIC: Get Named Entities From Text",
-        description = ""
+@Operation(id = CICGetNamedEntitiesFromTextOp.ID, category = CICServiceConstants.OPERATION_CATEGORY,
+        label = "CIC: Get Named Entities From Text", description = ""
         + "Calls Hyland Knowledge Enrichment namedEntityRecognitionText and writes the parsed entities into"
         + " cic_named_entities:entities (CICNamedEntities facet added when needed).")
 public class CICGetNamedEntitiesFromTextOp extends AbstractCICTextEnrichmentOp {

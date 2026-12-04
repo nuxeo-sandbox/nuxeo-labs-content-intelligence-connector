@@ -29,6 +29,7 @@ import org.nuxeo.ecm.automation.core.annotations.Param;
 import org.nuxeo.ecm.core.api.Blob;
 import org.nuxeo.ecm.core.api.Blobs;
 import org.nuxeo.labs.hyland.content.intelligence.http.ServiceCallResult;
+import org.nuxeo.labs.hyland.content.intelligence.service.CICServiceConstants;
 import org.nuxeo.labs.hyland.content.intelligence.service.agents.HylandAgentsService;
 import org.nuxeo.labs.hyland.content.intelligence.service.discovery.HylandKDService;
 import org.nuxeo.runtime.api.Framework;
@@ -41,7 +42,8 @@ import org.nuxeo.runtime.api.Framework;
  *
  * @since 2025.16
  */
-@Operation(id = CICGetAllAgentsOp.ID, category = "CIC", label = "CIC: Get All Agents", description = ""
+@Operation(id = CICGetAllAgentsOp.ID, category = CICServiceConstants.OPERATION_CATEGORY,
+        label = "CIC: Get All Agents", description = ""
         + "Returns a simplified JSON blob {responseCode, responseMessage, response:[{id,name,description},...]}."
         + " typeOfAgent must be 'KD' or 'Agentic' (case insensitive)."
         + " configName is the name of the XML configuration to use (default 'default').")

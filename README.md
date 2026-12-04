@@ -32,6 +32,8 @@ The plugin connects [Nuxeo](https://www.hyland.com/solutions/products/nuxeo-plat
 > * Layouts to display these results
 > 
 > All operation IDs were preserved from previous versions, so an existing Studio project that calls `HylandKnowledgeEnrichment.*`, `HylandKnowledgeDiscovery.*`, etc. keeps working as-is. If you already have buttons and UI, just disable the ones deployed by the plugin (see below, "Show / hide buttons per project").
+>
+> Since 2025.25, all the operations are listed under a single **`CIC (Labs)`** category (Studio, Automation documentation). Only the category changed, the operation IDs did not.
 
 
 Also:

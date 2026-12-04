@@ -30,6 +30,7 @@ import org.nuxeo.ecm.automation.core.annotations.Param;
 import org.nuxeo.ecm.core.api.CoreSession;
 import org.nuxeo.ecm.core.api.DocumentModel;
 import org.nuxeo.labs.hyland.content.intelligence.http.ServiceCallResult;
+import org.nuxeo.labs.hyland.content.intelligence.service.CICServiceConstants;
 import org.nuxeo.labs.hyland.content.intelligence.service.agents.HylandAgentsService;
 import org.nuxeo.runtime.api.Framework;
 
@@ -40,7 +41,8 @@ import org.nuxeo.runtime.api.Framework;
  *
  * @since 2025.16
  */
-@Operation(id = CICAgenticAgentLookupOp.ID, category = "CIC", label = "CIC: Agentic Agent Lookup", description = ""
+@Operation(id = CICAgenticAgentLookupOp.ID, category = CICServiceConstants.OPERATION_CATEGORY,
+        label = "CIC: Agentic Agent Lookup", description = ""
         + "Input is a CICAgenticAgentAndConfig document. Calls HylandAgents.LookupAgent using the document's"
         + " cicagenticagentandconfig:agentId and cicagentandconfig:configName, then saves the resulting input schema"
         + " and tools (as JSON strings) on the document. If saveDocument is true (default false), the document is"

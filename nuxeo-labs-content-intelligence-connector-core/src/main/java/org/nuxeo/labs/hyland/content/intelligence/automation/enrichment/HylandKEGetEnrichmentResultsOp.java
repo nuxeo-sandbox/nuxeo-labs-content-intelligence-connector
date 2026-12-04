@@ -32,7 +32,7 @@ import org.nuxeo.labs.hyland.content.intelligence.service.CICServiceConstants;
 import org.nuxeo.labs.hyland.content.intelligence.service.ServicesUtils;
 import org.nuxeo.labs.hyland.content.intelligence.service.enrichment.HylandKEService;
 
-@Operation(id = HylandKEGetEnrichmentResultsOp.ID, category = "Hyland Knowledge Enrichment",
+@Operation(id = HylandKEGetEnrichmentResultsOp.ID, category = CICServiceConstants.OPERATION_CATEGORY,
         label = "CIC Knowledge Enrichement Get Results", description = ""
         + "Invoke the Hyland Knowledge Enrichment (KE) API to get the processing results. Pass in jobId the value"
         + " received"
